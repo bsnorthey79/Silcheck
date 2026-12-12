@@ -113,7 +113,10 @@
   }
 
   function calc() {
-    return C.evaluateSif(buildSifForCalc());
+    const r = C.evaluateSif(buildSifForCalc());
+    // Wiring consistency between sensors / final elements and logic solver
+    try { r.warnings.push(...L.buildModel(state.check, libById).warnings); } catch (e) { /* ignore */ }
+    return r;
   }
 
   // ---------------------------------------------------------------------------
@@ -311,7 +314,11 @@
   }
   function renderLoopDrawing() {
     const host = $('#loopDrawing');
-    if (host && $('#tab-loop').classList.contains('active')) host.innerHTML = loopSvg();
+    if (!host || !$('#tab-loop').classList.contains('active')) return;
+    const model = loopModel();
+    host.innerHTML = loopSvg(model);
+    $('#loopWarnings').innerHTML = model.warnings.map((w) => `<li>${esc(w)}</li>`).join('');
+    $('#loopWarnings').hidden = !model.warnings.length;
   }
   function renderWiring() {
     const model = loopModel();

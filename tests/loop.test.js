@@ -49,3 +49,15 @@ test('renders an SVG with every tag', () => {
   assert.match(svg, /^<svg/);
   for (const t of ['PTA', 'PTB', 'SOVA', 'SOVB', 'LS', 'ACTA']) assert.ok(svg.includes(t), t);
 });
+
+test('warns when more input channels than logic solver inputs, and allocates units', () => {
+  const m = L.buildModel(check());
+  assert.equal(m.warnings.length, 1);
+  assert.match(m.warnings[0], /2 input channels/);
+  const c = check();
+  c.subsystems[1].architecture = '1oo2';
+  const m2 = L.buildModel(c);
+  assert.equal(m2.warnings.length, 0);
+  assert.deepEqual(m2.inputs.map((r) => r.logicTag), ['LSA', 'LSB']);
+  assert.deepEqual(m2.outputs.map((r) => r.logicTag), ['LSA', 'LSA']);
+});

@@ -5,23 +5,23 @@
     "docNo": "SVR-001",
     "revision": "A",
     "tag": "SIF-101",
-    "description": "",
-    "hazard": "",
+    "description": "High pressure trip on V-101 closes XV-101",
+    "hazard": "Overpressure of V-101 (example)",
     "preparedBy": "",
     "checkedBy": "",
     "date": "2026-12-12",
     "mode": "low",
     "archMethod": "61511",
     "targetSil": 2,
-    "requiredRrf": "200",
-    "notes": ""
+    "requiredRrf": "",
+    "notes": "EXAMPLE – all subsystems 1oo1. EX- items use generic example data; replace with certificate data."
   },
   "subsystems": [
     {
-      "id": "ss-mxkgtvz8203wr",
+      "id": "ss-mxkphcivcpzts",
       "name": "Sensors",
       "role": "sensor",
-      "architecture": "1oo2",
+      "architecture": "1oo1",
       "proofTestMonths": 12,
       "mttrHours": 8,
       "beta": 10,
@@ -29,19 +29,14 @@
       "missionYears": 20,
       "elements": [
         {
-          "id": "el-mxkgtw4zenlr7",
-          "equipmentId": "ex-pt",
-          "qty": 1
-        },
-        {
-          "id": "el-mxkgtw7j5fnrr",
-          "equipmentId": "ex-ib",
+          "id": "el-mxkphciwo8qgo",
+          "equipmentId": "foxboro-idp10s-hart",
           "qty": 1
         }
       ]
     },
     {
-      "id": "ss-mxkgtvz8g3puw",
+      "id": "ss-mxkphcivk82u0",
       "name": "Logic solver",
       "role": "logic",
       "architecture": "1oo1",
@@ -52,14 +47,19 @@
       "missionYears": 20,
       "elements": [
         {
-          "id": "el-mxkgtw9b5g0y7",
-          "equipmentId": "ex-ls",
+          "id": "el-mxkphciw7t80q",
+          "equipmentId": "moore-sta-hlprg-relay",
+          "qty": 1
+        },
+        {
+          "id": "el-mxkphciw1ytb8",
+          "equipmentId": "pilz-777587",
           "qty": 1
         }
       ]
     },
     {
-      "id": "ss-mxkgtvz8ijhkj",
+      "id": "ss-mxkphcivtmus2",
       "name": "Final elements",
       "role": "final",
       "architecture": "1oo1",
@@ -70,17 +70,17 @@
       "missionYears": 20,
       "elements": [
         {
-          "id": "el-mxkgtwb7alf7q",
+          "id": "el-mxkphciwuk9j9",
           "equipmentId": "ex-sov",
           "qty": 1
         },
         {
-          "id": "el-mxkgtwdgq0xy1",
-          "equipmentId": "ex-act",
+          "id": "el-mxkphciwka25e",
+          "equipmentId": "norbro-40r-sr",
           "qty": 1
         },
         {
-          "id": "el-mxkgtwfefcbgz",
+          "id": "el-mxkphciw7zhiw",
           "equipmentId": "ex-bv",
           "qty": 1
         }
@@ -88,59 +88,71 @@
     }
   ],
   "equipment": {
-    "ex-pt": {
-      "id": "ex-pt",
-      "tag": "EX-PT",
-      "name": "EXAMPLE pressure transmitter (generic data)",
+    "foxboro-idp10s-hart": {
+      "id": "foxboro-idp10s-hart",
+      "tag": "IDP10S",
+      "name": "Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (SIL 2)",
       "category": "sensor",
-      "manufacturer": "Generic",
-      "model": "",
-      "lambdaDU": 40,
-      "lambdaDD": 300,
-      "lambdaSU": 0,
-      "lambdaSD": 120,
+      "manufacturer": "Schneider Electric (Foxboro)",
+      "model": "IDP10S, HART electronics",
+      "lambdaDU": 62,
+      "lambdaDD": 996,
+      "lambdaSU": 1340,
+      "lambdaSD": 0,
       "elementType": "B",
-      "systematicCapability": 2,
+      "systematicCapability": 3,
+      "archSilCert": "",
       "sff": "",
-      "ptc": 90,
-      "source": "Example only – replace with certificate data",
-      "notes": ""
+      "ptc": 100,
+      "source": "Schneider product specification PSS 2A-1S10 A (revision with SFF 97.42%): λ 2400, λS 1340, λDD 996, λDU 62 FIT; TÜV SIL 2 (HFT 0), SIL 3 (1oo2), SC 3",
+      "notes": "λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Spec sheet quotes PFDavg 2.7E-4 for 1-year test, proof test interval up to 5 years for SIL 2. HART version only. An earlier PSS 2A-1S10 A (Jan 2020) gave λ 1113, λS 698, λDD 356, λDU 58 FIT (SFF 94.76%) – check which applies to your units. Proof test coverage not on spec sheet – set from the safety manual.",
+      "signal": "4-20 mA",
+      "terminals": "+ / −",
+      "terminalsOut": ""
     },
-    "ex-ib": {
-      "id": "ex-ib",
-      "tag": "EX-IB",
-      "name": "EXAMPLE isolating barrier",
+    "moore-sta-hlprg-relay": {
+      "id": "moore-sta-hlprg-relay",
+      "tag": "STA-HLPRG-RLY",
+      "name": "Moore Industries STA safety trip alarm, HLPRG, relay output",
+      "category": "logic",
+      "manufacturer": "Moore Industries",
+      "model": "STA/HLPRG/3PRG/U [DIN]",
+      "lambdaDU": 90.8,
+      "lambdaDD": 571.9,
+      "lambdaSU": 648.3,
+      "lambdaSD": 65.7,
+      "elementType": "B",
+      "systematicCapability": 3,
+      "archSilCert": "",
+      "sff": "",
+      "ptc": 100,
+      "source": "exida certificate MII 1103026 C001 Rev 4.0 (31 Dec 2024); safety manual 225-748-01Q",
+      "notes": "Logic solver / trip amplifier, mA or V input. Certificate: SIL 2 at HFT 0, SIL 3 at HFT 1 (Route 1H). Proof test coverage not on certificate – set from the safety manual proof test procedure.",
+      "signal": "Logic",
+      "terminals": "TX / +I",
+      "terminalsOut": "CM1-NO1 / CM2-NO2"
+    },
+    "pilz-777587": {
+      "id": "pilz-777587",
+      "tag": "PZE-X4.1P",
+      "name": "Pilz PZE X4.1P contact expansion module, 24 V DC, 4 N/O safety contacts",
       "category": "other",
-      "manufacturer": "Generic",
-      "model": "",
-      "lambdaDU": 15,
+      "manufacturer": "Pilz",
+      "model": "PZE X4.1P 24VDC 4n/o (777587)",
+      "lambdaDU": 2.31,
       "lambdaDD": 0,
       "lambdaSU": 0,
-      "lambdaSD": 150,
-      "elementType": "A",
-      "systematicCapability": 3,
-      "sff": "",
-      "ptc": 100,
-      "source": "Example only – replace with certificate data",
-      "notes": ""
-    },
-    "ex-ls": {
-      "id": "ex-ls",
-      "tag": "EX-LS",
-      "name": "EXAMPLE IEC 61508 certified safety PLC (per channel I/O + CPU)",
-      "category": "logic",
-      "manufacturer": "Generic",
-      "model": "",
-      "lambdaDU": 2,
-      "lambdaDD": 900,
-      "lambdaSU": 0,
-      "lambdaSD": 600,
+      "lambdaSD": 0,
       "elementType": "B",
       "systematicCapability": 3,
+      "archSilCert": 3,
       "sff": "",
       "ptc": 100,
-      "source": "Example only – replace with certificate data",
-      "notes": ""
+      "source": "Pilz operating manual PZE X4.1P 1003203-EN-09: PL e, Cat. 4, SIL CL 3, PFHd 2.31E-09/h, IEC 61511 SIL 3, PFD 2.03E-06, TM 20 years",
+      "notes": "Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit.",
+      "signal": "Relay contact",
+      "terminals": "K1 / K2 / U",
+      "terminalsOut": "13-14 / 23-24 / 33-34 / 43-44"
     },
     "ex-sov": {
       "id": "ex-sov",
@@ -155,28 +167,36 @@
       "lambdaSD": 300,
       "elementType": "A",
       "systematicCapability": 3,
+      "archSilCert": "",
       "sff": "",
       "ptc": 95,
       "source": "Example only – replace with certificate data",
-      "notes": ""
+      "notes": "",
+      "signal": "24 V DC",
+      "terminals": "1 / 2",
+      "terminalsOut": ""
     },
-    "ex-act": {
-      "id": "ex-act",
-      "tag": "EX-ACT",
-      "name": "EXAMPLE spring-return actuator",
+    "norbro-40r-sr": {
+      "id": "norbro-40r-sr",
+      "tag": "NORBRO-40R-SR",
+      "name": "Flowserve Norbro 40R rack & pinion actuator, spring return, de-energise to trip",
       "category": "final",
-      "manufacturer": "Generic",
-      "model": "",
-      "lambdaDU": 200,
+      "manufacturer": "Flowserve (Norbro)",
+      "model": "40R Series spring return, sizes 05–42",
+      "lambdaDU": 372,
       "lambdaDD": 0,
-      "lambdaSU": 0,
-      "lambdaSD": 250,
+      "lambdaSU": 305,
+      "lambdaSD": 0,
       "elementType": "A",
       "systematicCapability": 3,
+      "archSilCert": "",
       "sff": "",
-      "ptc": 90,
-      "source": "Example only – replace with certificate data",
-      "notes": ""
+      "ptc": 100,
+      "source": "exida certificate FLO 1303024 C007 Rev 4.0 (27 Aug 2025); assessment report FLO 13/03-0024 R007 V3R3; safety manual FLOSILNOR334040R Rev 2",
+      "notes": "Actuator only – add the valve, solenoid and any other final element parts separately. Type A, Route 2H device: use IEC 61511 Table 6 (HFT) for architectural constraints; Route 1H would limit it on SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.",
+      "signal": "Pneumatic",
+      "terminals": "",
+      "terminalsOut": ""
     },
     "ex-bv": {
       "id": "ex-bv",
@@ -191,21 +211,41 @@
       "lambdaSD": 0,
       "elementType": "A",
       "systematicCapability": 3,
+      "archSilCert": "",
       "sff": "",
       "ptc": 80,
       "source": "Example only – replace with certificate data",
-      "notes": ""
+      "notes": "",
+      "signal": "Mechanical",
+      "terminals": "",
+      "terminalsOut": ""
     }
   },
-  "savedAt": "2026-12-12T13:43:39.809Z",
+  "loop": {
+    "drawingNo": "LD-SIF-101",
+    "revision": "",
+    "jbTag": "JB-01",
+    "marshTag": "MC-01",
+    "sisTag": "SIS-01",
+    "rows": {
+      "ss-mxkphcivcpzts|0|el-mxkphciwo8qgo|0": {
+        "tag": "PT-101"
+      },
+      "ss-mxkphcivtmus2|0|el-mxkphciwuk9j9|0": {
+        "tag": "XY-101",
+        "chainTags": "XV-101 ACT, XV-101"
+      }
+    }
+  },
+  "savedAt": "2026-12-12T17:45:50.506Z",
   "resultsSummary": {
     "mode": "low",
-    "total": 0.016552502568007593,
-    "rrf": 60.413825395368534,
+    "total": 0.01785833907999999,
+    "rrf": 55.99624889640076,
     "achievedSil": 1,
     "probSil": 1,
     "archSil": 2,
-    "scSil": 2,
+    "scSil": 3,
     "pass": false
   }
 }

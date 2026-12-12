@@ -109,7 +109,20 @@
     const firstLogic = logic[0] && logic[0].eq;
     const lastLogic = logic.length ? logic[logic.length - 1].eq : null;
     const outGroups = lastLogic ? splitTerms(lastLogic.terminalsOut) : [];
+    // Logic solver units that take the inputs (first item) and drive the
+    // outputs (last item) – one per channel / quantity
+    const inUnits = firstLogic ? logic.filter((l) => l.eq.id === firstLogic.id) : [];
+    const outUnits = lastLogic ? logic.filter((l) => l.eq.id === lastLogic.id) : [];
+    const warnings = [];
+    if (inUnits.length && inputs.length > inUnits.length) {
+      warnings.push(`${inputs.length} input channels are wired to ${inUnits.length} × ${firstLogic.tag}, which takes one input each. Add logic solver channels (e.g. set the logic solver voting to match the sensors) or edit the SIS terminals.`);
+    }
+    const outCapacity = outUnits.length * Math.max(1, outGroups.length);
+    if (outUnits.length && outGroups.length && outputs.length > outCapacity) {
+      warnings.push(`${outputs.length} output channels but ${outUnits.length} × ${lastLogic.tag} provides ${outCapacity} output${outCapacity === 1 ? '' : 's'} (${lastLogic.terminalsOut}).`);
+    }
     const all = [...inputs, ...outputs];
+    let inIdx = 0;
     for (const row of all) {
       const dev = row.device;
       const devTermsDefault = dev ? (dev.eq.terminals || '+ / −') : '+ / −';
@@ -120,9 +133,14 @@
       let sisDefault = '';
       if (row.role === 'final') {
         sisDefault = outGroups.length ? outGroups[outIdx % outGroups.length] : 'DO ' + (outIdx + 1);
+        const unit = outUnits.length ? outUnits[Math.floor(outIdx / Math.max(1, outGroups.length)) % outUnits.length] : null;
+        row.logicTag = unit ? unit.tag : '';
         outIdx++;
       } else {
-        sisDefault = firstLogic && firstLogic.terminals ? firstLogic.terminals : 'AI ' + (inputs.indexOf(row) + 1);
+        sisDefault = firstLogic && firstLogic.terminals ? firstLogic.terminals : 'AI ' + (inIdx + 1);
+        const unit = inUnits.length ? inUnits[inIdx % inUnits.length] : null;
+        row.logicTag = unit ? unit.tag : '';
+        inIdx++;
       }
       const tag = ov.tag || (dev ? dev.defaultTag : row.subsystem);
       const d = {
@@ -144,7 +162,7 @@
       for (const f of ROW_FIELDS) row.values[f] = ov[f] || d[f];
     }
 
-    return { loop, inputs, outputs, logic, rows: all };
+    return { loop, inputs, outputs, logic, rows: all, warnings };
   }
 
   // ---------------------------------------------------------------------------
@@ -343,7 +361,7 @@
         // To SIS terminals and logic solver
         s += wires(x, sX, ys);
         const sw = 64;
-        s += strip(sX, yc, row.wires, v.sisTerms, loop.sisTag, sw);
+        s += strip(sX, yc, row.wires, v.sisTerms, row.logicTag || loop.sisTag, sw);
         s += ys.map((wy, i) => row.role === 'final'
           ? `<line x1="${lx}" y1="${wy}" x2="${sX + sw}" y2="${wy}" stroke="#111" stroke-width="1"${i === 0 ? ' marker-end="url(#arr)"' : ''}/>`
           : `<line x1="${sX + sw}" y1="${wy}" x2="${lx}" y2="${wy}" stroke="#111" stroke-width="1"${i === 0 ? ' marker-end="url(#arr)"' : ''}/>`).join('');
@@ -353,6 +371,9 @@
         y += ROW_H;
       }
     }
+    (model.warnings || []).forEach((w, i) => {
+      s += text(COL.field[0] + 10, HEAD + bodyH - 10 - i * 14, '⚠ ' + w, { size: 10, weight: 700, fill: '#b3261e' });
+    });
     if (!nRows) s += text(COL.field[1] / 2, HEAD + 60, 'Add sensors and final elements to the SIL check to draw the loop.', { anchor: 'middle', size: 13, fill: '#666' });
 
     // Title block
