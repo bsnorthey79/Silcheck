@@ -1,0 +1,2 @@
+id,tag,name,category,manufacturer,model,lambdaDU,lambdaDD,lambdaSU,lambdaSD,elementType,systematicCapability,sff,ptc,source,notes
+ex-pt,EX-PT,EXAMPLE pressure transmitter (generic data),sensor,Generic,,40,300,0,120,B,2,,90,Example only – replace with certificate data,

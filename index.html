@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SilCheck – SIL verification</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">SIL</span>
+      <div>
+        <div class="app-name">SilCheck</div>
+        <div class="file-name" id="fileName">Untitled</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="check" role="tab">SIL check</button>
+      <button class="tab" data-tab="library" role="tab">Equipment library</button>
+    </nav>
+    <div class="file-actions">
+      <button data-action="new">New</button>
+      <button data-action="open">Open…</button>
+      <button data-action="save" class="primary">Save</button>
+      <button data-action="save-as">Save as…</button>
+      <button data-action="print">Report</button>
+    </div>
+    <input type="file" id="openInput" accept=".silcheck,.json,application/json" hidden>
+    <input type="file" id="libImportInput" accept=".json,.csv,application/json,text/csv" hidden>
+  </header>
+
+  <main>
+    <!-- ======================= SIL CHECK ======================= -->
+    <section id="tab-check" class="tab-panel active">
+      <div class="check-layout">
+        <div class="check-main">
+          <div class="card">
+            <h2>Safety instrumented function</h2>
+            <div class="grid g4">
+              <label>Document no.<input data-bind="sif.docNo"></label>
+              <label>Revision<input data-bind="sif.revision"></label>
+              <label>SIF tag<input data-bind="sif.tag"></label>
+              <label>Date<input type="date" data-bind="sif.date"></label>
+              <label class="span2">Description<input data-bind="sif.description" placeholder="e.g. High pressure trip on V-101 closes XV-101"></label>
+              <label class="span2">Hazard / LOPA scenario<input data-bind="sif.hazard"></label>
+              <label>Prepared by<input data-bind="sif.preparedBy"></label>
+              <label>Checked by<input data-bind="sif.checkedBy"></label>
+              <label>Demand mode
+                <select data-bind="sif.mode">
+                  <option value="low">Low demand (PFDavg)</option>
+                  <option value="high">High demand / continuous (PFH)</option>
+                </select>
+              </label>
+              <label>Architectural constraints
+                <select data-bind="sif.archMethod">
+                  <option value="61511">IEC 61511-1 Table 6 (HFT)</option>
+                  <option value="route1h">IEC 61508-2 Route 1H (SFF)</option>
+                </select>
+              </label>
+              <label>Target SIL
+                <select data-bind="sif.targetSil" data-type="number">
+                  <option value="1">SIL 1</option><option value="2">SIL 2</option>
+                  <option value="3">SIL 3</option><option value="4">SIL 4</option>
+                </select>
+              </label>
+              <label>Required RRF (from LOPA)<input type="number" min="0" step="any" data-bind="sif.requiredRrf" placeholder="optional"></label>
+              <label class="span4">Notes / assumptions<textarea rows="2" data-bind="sif.notes"></textarea></label>
+            </div>
+          </div>
+
+          <div id="subsystems"></div>
+          <div class="row-actions">
+            <button data-action="add-subsystem">+ Add subsystem</button>
+            <button data-action="refresh-all" id="refreshAllBtn" hidden>Update all equipment from library</button>
+          </div>
+        </div>
+
+        <aside class="check-results" id="results"></aside>
+      </div>
+    </section>
+
+    <!-- ======================= LIBRARY ======================= -->
+    <section id="tab-library" class="tab-panel">
+      <div class="card">
+        <div class="lib-toolbar">
+          <h2>Equipment library</h2>
+          <input type="search" id="libSearch" placeholder="Search tag, name, manufacturer…">
+          <select id="libFilter">
+            <option value="">All categories</option>
+            <option value="sensor">Sensors</option>
+            <option value="logic">Logic solvers</option>
+            <option value="final">Final elements</option>
+            <option value="other">Other / interface</option>
+          </select>
+          <span class="spacer"></span>
+          <button data-action="lib-import">Import…</button>
+          <button data-action="lib-export">Export</button>
+          <button data-action="lib-add" class="primary">+ New equipment</button>
+        </div>
+        <p class="hint">Failure rates in FIT (failures per 10<sup>9</sup> hours), as given on SIL certificates / FMEDA reports. The library is stored in this browser – use Export to back it up or share it.</p>
+        <div class="table-wrap">
+          <table class="lib-table">
+            <thead>
+              <tr>
+                <th>Tag / ID</th><th>Description</th><th>Category</th><th>Make / model</th>
+                <th class="num">λDU</th><th class="num">λDD</th><th class="num">λSU</th><th class="num">λSD</th>
+                <th class="num">SFF</th><th>Type</th><th>SC</th><th class="num">PTC</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="libBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Equipment editor -->
+  <dialog id="eqDialog">
+    <form method="dialog" id="eqForm">
+      <h2 id="eqDialogTitle">Equipment</h2>
+      <div class="grid g3">
+        <label>Tag / ID *<input name="tag" required></label>
+        <label class="span2">Description *<input name="name" required placeholder="e.g. Pressure transmitter, SIL 2 certified"></label>
+        <label>Category
+          <select name="category">
+            <option value="sensor">Sensor</option>
+            <option value="logic">Logic solver</option>
+            <option value="final">Final element</option>
+            <option value="other">Other / interface</option>
+          </select>
+        </label>
+        <label>Manufacturer<input name="manufacturer"></label>
+        <label>Model<input name="model"></label>
+      </div>
+      <h3>Failure data (FIT)</h3>
+      <div class="grid g4">
+        <label>λDU – dangerous undetected<input name="lambdaDU" type="number" step="any" min="0" required></label>
+        <label>λDD – dangerous detected<input name="lambdaDD" type="number" step="any" min="0" value="0"></label>
+        <label>λSU – safe undetected<input name="lambdaSU" type="number" step="any" min="0" value="0"></label>
+        <label>λSD – safe detected<input name="lambdaSD" type="number" step="any" min="0" value="0"></label>
+      </div>
+      <h3>Capability</h3>
+      <div class="grid g4">
+        <label>Element type
+          <select name="elementType"><option value="A">Type A</option><option value="B">Type B</option></select>
+        </label>
+        <label>Systematic capability
+          <select name="systematicCapability">
+            <option value="0">Not stated</option><option value="1">SC 1</option>
+            <option value="2">SC 2</option><option value="3">SC 3</option><option value="4">SC 4</option>
+          </select>
+        </label>
+        <label>SFF % (blank = calculate)<input name="sff" type="number" step="any" min="0" max="100"></label>
+        <label>Proof test coverage %<input name="ptc" type="number" step="any" min="0" max="100" value="100"></label>
+      </div>
+      <div class="grid g2">
+        <label>Data source / certificate ref.<input name="source" placeholder="e.g. exida FMEDA ABC 12/03-045 R001"></label>
+        <label>Notes<input name="notes"></label>
+      </div>
+      <p class="hint" id="eqCalcHint"></p>
+      <div class="dialog-actions">
+        <button type="button" data-action="eq-cancel">Cancel</button>
+        <button type="submit" class="primary">Save equipment</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirmDialog" class="confirm">
+    <form method="dialog">
+      <p id="confirmText"></p>
+      <div class="dialog-actions">
+        <button value="cancel">Cancel</button>
+        <button value="ok" class="primary" id="confirmOk">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="report" class="report"></div>
+
+  <script src="js/calc.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+/*
+ * SilCheck storage: equipment library (browser localStorage + JSON/CSV
+ * import/export) and SIL check files (.silcheck, JSON).
+ */
+(function (root) {
+  'use strict';
+
+  const LIB_KEY = 'silcheck.library.v1';
+  const DRAFT_KEY = 'silcheck.draft.v1';
+  const FILE_FORMAT = 'silcheck';
+  const FILE_VERSION = 1;
+  const LIB_FORMAT = 'silcheck-library';
+
+  const EQUIPMENT_FIELDS = [
+    'id', 'tag', 'name', 'category', 'manufacturer', 'model',
+    'lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD',
+    'elementType', 'systematicCapability', 'sff', 'ptc', 'source', 'notes',
+  ];
+  // Fields that affect the calculation - used to detect library changes
+  const CALC_FIELDS = [
+    'lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD',
+    'elementType', 'systematicCapability', 'sff', 'ptc',
+  ];
+
+  function uid(prefix) {
+    return (prefix || 'id') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function normaliseEquipment(e) {
+    const out = {};
+    for (const f of EQUIPMENT_FIELDS) out[f] = e[f] === undefined || e[f] === null ? '' : e[f];
+    out.id = out.id || uid('eq');
+    out.category = ['sensor', 'logic', 'final', 'other'].includes(out.category) ? out.category : 'other';
+    out.elementType = out.elementType === 'A' ? 'A' : 'B';
+    for (const f of ['lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD']) {
+      const n = parseFloat(out[f]);
+      out[f] = Number.isFinite(n) ? n : 0;
+    }
+    out.systematicCapability = parseInt(out.systematicCapability, 10) || 0;
+    const ptc = parseFloat(out.ptc);
+    out.ptc = Number.isFinite(ptc) ? ptc : 100;
+    const sff = parseFloat(out.sff);
+    out.sff = Number.isFinite(sff) ? sff : '';
+    return out;
+  }
+
+  function sameCalcData(a, b) {
+    if (!a || !b) return false;
+    return CALC_FIELDS.every((f) => String(a[f] ?? '') === String(b[f] ?? ''));
+  }
+
+  // Example records so a new user has something to try. Clearly marked -
+  // these are NOT real certificate values.
+  const EXAMPLE_LIBRARY = [
+    { id: 'ex-pt', tag: 'EX-PT', name: 'EXAMPLE pressure transmitter (generic data)', category: 'sensor', manufacturer: 'Generic', model: '', lambdaDU: 40, lambdaDD: 300, lambdaSU: 0, lambdaSD: 120, elementType: 'B', systematicCapability: 2, ptc: 90, source: 'Example only – replace with certificate data' },
+    { id: 'ex-lt', tag: 'EX-LT', name: 'EXAMPLE radar level transmitter (generic data)', category: 'sensor', manufacturer: 'Generic', model: '', lambdaDU: 70, lambdaDD: 450, lambdaSU: 0, lambdaSD: 180, elementType: 'B', systematicCapability: 2, ptc: 85, source: 'Example only – replace with certificate data' },
+    { id: 'ex-ls', tag: 'EX-LS', name: 'EXAMPLE IEC 61508 certified safety PLC (per channel I/O + CPU)', category: 'logic', manufacturer: 'Generic', model: '', lambdaDU: 2, lambdaDD: 900, lambdaSU: 0, lambdaSD: 600, elementType: 'B', systematicCapability: 3, ptc: 100, source: 'Example only – replace with certificate data' },
+    { id: 'ex-ib', tag: 'EX-IB', name: 'EXAMPLE isolating barrier', category: 'other', manufacturer: 'Generic', model: '', lambdaDU: 15, lambdaDD: 0, lambdaSU: 0, lambdaSD: 150, elementType: 'A', systematicCapability: 3, ptc: 100, source: 'Example only – replace with certificate data' },
+    { id: 'ex-sov', tag: 'EX-SOV', name: 'EXAMPLE solenoid valve, de-energise to trip', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 150, lambdaDD: 0, lambdaSU: 0, lambdaSD: 300, elementType: 'A', systematicCapability: 3, ptc: 95, source: 'Example only – replace with certificate data' },
+    { id: 'ex-act', tag: 'EX-ACT', name: 'EXAMPLE spring-return actuator', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 200, lambdaDD: 0, lambdaSU: 0, lambdaSD: 250, elementType: 'A', systematicCapability: 3, ptc: 90, source: 'Example only – replace with certificate data' },
+    { id: 'ex-bv', tag: 'EX-BV', name: 'EXAMPLE ball valve, full stroke tested', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 600, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 80, source: 'Example only – replace with certificate data' },
+  ].map(normaliseEquipment);
+
+  // ---------------------------------------------------------------------------
+  // Library persistence
+  // ---------------------------------------------------------------------------
+  function loadLibrary() {
+    try {
+      const raw = localStorage.getItem(LIB_KEY);
+      if (raw === null) return EXAMPLE_LIBRARY.map((e) => ({ ...e }));
+      const data = JSON.parse(raw);
+      return Array.isArray(data) ? data.map(normaliseEquipment) : [];
+    } catch (e) {
+      console.warn('Could not read library', e);
+      return EXAMPLE_LIBRARY.map((e) => ({ ...e }));
+    }
+  }
+
+  function saveLibrary(list) {
+    try {
+      localStorage.setItem(LIB_KEY, JSON.stringify(list));
+      return true;
+    } catch (e) {
+      console.warn('Could not save library', e);
+      return false;
+    }
+  }
+
+  function exportLibrary(list) {
+    return JSON.stringify(
+      { format: LIB_FORMAT, version: 1, exportedAt: new Date().toISOString(), equipment: list },
+      null, 2
+    );
+  }
+
+  /** Parse a library file (JSON export, a .silcheck file, or CSV). */
+  function parseLibrary(text, filename) {
+    const trimmed = text.trim();
+    if (/\.csv$/i.test(filename || '') || (!trimmed.startsWith('{') && !trimmed.startsWith('['))) {
+      return parseCsv(trimmed).map(normaliseEquipment);
+    }
+    const data = JSON.parse(trimmed);
+    if (Array.isArray(data)) return data.map(normaliseEquipment);
+    if (data.format === LIB_FORMAT && Array.isArray(data.equipment)) return data.equipment.map(normaliseEquipment);
+    if (data.format === FILE_FORMAT && data.equipment) return Object.values(data.equipment).map(normaliseEquipment);
+    throw new Error('Not a SilCheck library file.');
+  }
+
+  // Minimal RFC4180 CSV parser; header row maps to equipment field names
+  function parseCsv(text) {
+    const rows = [];
+    let row = [], field = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (c === '"') q = false;
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    if (rows.length < 2) return [];
+    const header = rows[0].map((h) => h.trim());
+    const lookup = {};
+    header.forEach((h, i) => {
+      const match = EQUIPMENT_FIELDS.find((f) => f.toLowerCase() === h.toLowerCase());
+      if (match) lookup[i] = match;
+    });
+    return rows.slice(1).filter((r) => r.some((v) => v.trim() !== '')).map((r) => {
+      const o = {};
+      r.forEach((v, i) => { if (lookup[i]) o[lookup[i]] = v.trim(); });
+      return o;
+    });
+  }
+
+  function libraryToCsv(list) {
+    const esc = (v) => {
+      const s = String(v ?? '');
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    return [EQUIPMENT_FIELDS.join(','), ...list.map((e) => EQUIPMENT_FIELDS.map((f) => esc(e[f])).join(','))].join('\r\n');
+  }
+
+  // ---------------------------------------------------------------------------
+  // SIL check files
+  // ---------------------------------------------------------------------------
+  function newSubsystem(name, role, extra) {
+    return {
+      id: uid('ss'),
+      name,
+      role,
+      architecture: '1oo1',
+      proofTestMonths: 12,
+      mttrHours: 8,
+      beta: 10,
+      betaD: 5,
+      missionYears: 20,
+      elements: [],
+      ...extra,
+    };
+  }
+
+  function newCheck() {
+    return {
+      format: FILE_FORMAT,
+      version: FILE_VERSION,
+      sif: {
+        docNo: '', revision: 'A', tag: '', description: '', hazard: '',
+        preparedBy: '', checkedBy: '', date: new Date().toISOString().slice(0, 10),
+        mode: 'low', archMethod: '61511', targetSil: 2, requiredRrf: '', notes: '',
+      },
+      subsystems: [
+        newSubsystem('Sensors', 'sensor'),
+        newSubsystem('Logic solver', 'logic', { proofTestMonths: 60 }),
+        newSubsystem('Final elements', 'final'),
+      ],
+      // Snapshot of every equipment record used, so the file is self-contained
+      equipment: {},
+    };
+  }
+
+  function serialiseCheck(check, results) {
+    // Drop snapshot entries that are no longer referenced
+    const used = new Set();
+    check.subsystems.forEach((s) => s.elements.forEach((e) => used.add(e.equipmentId)));
+    const equipment = {};
+    for (const id of used) if (check.equipment[id]) equipment[id] = check.equipment[id];
+    const out = {
+      ...check,
+      format: FILE_FORMAT,
+      version: FILE_VERSION,
+      savedAt: new Date().toISOString(),
+      equipment,
+    };
+    if (results) {
+      out.resultsSummary = {
+        mode: results.mode,
+        total: results.total,
+        rrf: results.rrf,
+        achievedSil: results.achievedSil,
+        probSil: results.probSil,
+        archSil: results.archSil,
+        scSil: results.scSil,
+        pass: results.pass,
+      };
+    }
+    return JSON.stringify(out, null, 2);
+  }
+
+  function parseCheck(text) {
+    const data = JSON.parse(text);
+    if (data.format !== FILE_FORMAT) throw new Error('This is not a SilCheck file.');
+    if (data.version > FILE_VERSION) throw new Error('This file was saved by a newer version of SilCheck.');
+    const base = newCheck();
+    const check = {
+      format: FILE_FORMAT,
+      version: FILE_VERSION,
+      sif: { ...base.sif, ...(data.sif || {}) },
+      subsystems: (data.subsystems || []).map((s) => ({
+        ...newSubsystem(s.name || 'Subsystem', s.role || 'other'),
+        ...s,
+        id: s.id || uid('ss'),
+        elements: (s.elements || []).map((e) => ({ id: e.id || uid('el'), equipmentId: e.equipmentId, qty: e.qty || 1 })),
+      })),
+      equipment: {},
+    };
+    for (const [id, e] of Object.entries(data.equipment || {})) check.equipment[id] = normaliseEquipment({ ...e, id });
+    return check;
+  }
+
+  function saveDraft(check, fileName) {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ check, fileName })); } catch (e) { /* ignore */ }
+  }
+  function loadDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      return { check: parseCheck(JSON.stringify(d.check)), fileName: d.fileName };
+    } catch (e) { return null; }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Browser file helpers (File System Access API with download fallback)
+  // ---------------------------------------------------------------------------
+  const canPick = typeof window !== 'undefined' && 'showSaveFilePicker' in window;
+
+  async function writeToHandle(handle, text) {
+    const w = await handle.createWritable();
+    await w.write(text);
+    await w.close();
+  }
+
+  async function saveFile({ text, suggestedName, handle, description, extension, mime }) {
+    if (handle) {
+      await writeToHandle(handle, text);
+      return { handle, name: handle.name };
+    }
+    if (canPick) {
+      try {
+        const h = await window.showSaveFilePicker({
+          suggestedName,
+          types: [{ description, accept: { [mime]: [extension] } }],
+        });
+        await writeToHandle(h, text);
+        return { handle: h, name: h.name };
+      } catch (e) {
+        if (e.name === 'AbortError') return null;
+        // fall through to download (e.g. inside a sandboxed iframe)
+      }
+    }
+    download(text, suggestedName, mime);
+    return { handle: null, name: suggestedName };
+  }
+
+  function download(text, name, mime) {
+    const blob = new Blob([text], { type: mime || 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  async function openWithPicker() {
+    const [h] = await window.showOpenFilePicker({
+      types: [{ description: 'SilCheck file', accept: { 'application/json': ['.silcheck', '.json'] } }],
+    });
+    const file = await h.getFile();
+    return { handle: h, name: file.name, text: await file.text() };
+  }
+
+  root.SilStore = {
+    uid, normaliseEquipment, sameCalcData, EQUIPMENT_FIELDS,
+    loadLibrary, saveLibrary, exportLibrary, parseLibrary, libraryToCsv,
+    newCheck, newSubsystem, serialiseCheck, parseCheck, saveDraft, loadDraft,
+    saveFile, download, openWithPicker, canPick,
+  };
+})(typeof self !== 'undefined' ? self : this);

@@ -1,0 +1,75 @@
+# SilCheck
+
+A browser-based SIL verification tool for safety instrumented functions (SIFs), aligned to IEC 61511 and the simplified equations of IEC 61508-6 Annex B.
+
+- **Equipment library** – create equipment records holding the data used in SIL calculations (λDU, λDD, λSU, λSD in FIT, element type A/B, systematic capability, SFF, proof test coverage, certificate reference).
+- **SIL checks** – build a SIF from subsystems (sensors, logic solver, final elements, or your own), set voting (1oo1, 1oo2, 2oo2, 1oo3, 2oo3, 3oo3), proof test interval, MTTR, β / βD and mission time, then pull equipment from the library into each channel.
+- **Results** – PFDavg / RRF (low demand) or PFH (high demand), SIL from probability, architectural constraints (IEC 61511-1 Table 6 or IEC 61508-2 Route 1H) and systematic capability; achieved SIL is the lowest of the three. Contribution per subsystem and warnings.
+- **Files** – save and open `.silcheck` files. Each file carries a copy of the equipment data it uses, so results never change silently when the library is edited; the app flags any equipment whose library data has changed and lets you update it.
+- **Report** – printable verification report (use *Save as PDF* in the print dialog).
+
+No install or server is needed.
+
+## Running it
+
+Open `index.html` in Chrome or Edge (double-clicking it works). In Chrome/Edge, *Save* writes straight back to the file you opened; in other browsers files are downloaded.
+
+To get a single file you can share or put on a network drive:
+
+```
+npm run build      # writes dist/silcheck.html
+```
+
+To host it for a team, enable GitHub Pages on this repository (Settings → Pages → deploy from branch, root folder).
+
+## Using it
+
+1. **Equipment library** tab → *+ New equipment*, enter data from the SIL certificate / FMEDA. Import/export the library as JSON, or import a CSV using the columns in `examples/equipment-import-template.csv`.
+2. **SIL check** tab → fill in the SIF details, target SIL and (optionally) required RRF from LOPA.
+3. In each subsystem pick the voting and test parameters, then *+ Add equipment*. Items listed in one subsystem are in series within each channel (e.g. transmitter + barrier + AI card); the voting applies to identical channels.
+4. *Save* (Ctrl+S) / *Save as* (Ctrl+Shift+S). *Report* prints the verification report.
+
+The library lives in the browser's local storage. Export it to back it up or share it; opening a `.silcheck` file adds any equipment it contains that your library doesn't have.
+
+## Calculation basis
+
+| | |
+|---|---|
+| PFDavg / PFH | IEC 61508-6:2010 Annex B simplified equations (tCE, tGE, β, βD, MTTR, MRT = MTTR) |
+| Imperfect proof test | Effective interval `T1eff = PTC·T1 + (1−PTC)·MT`, with PTC weighted by λDU across a channel. Exact for 1oo1; an accepted approximation for redundant groups |
+| Architectural constraints | IEC 61511-1:2016 Table 6 (HFT only), or IEC 61508-2 Route 1H Tables 2/3 (HFT + SFF + type A/B). Each element in a channel is checked; the subsystem takes the lowest |
+| Systematic capability | Lowest SC of any element in the SIF (no credit taken for diverse redundancy) |
+| SIL bands | Low demand: PFDavg 10⁻²–10⁻¹ SIL 1 … 10⁻⁵–10⁻⁴ SIL 4. High demand: PFH 10⁻⁶–10⁻⁵ SIL 1 … 10⁻⁹–10⁻⁸ SIL 4 |
+
+The example library entries (tags `EX-…`) are illustrative generic values, not certificate data – replace them with your own.
+
+Results should be reviewed by a competent person before being relied on, in line with your FSMS.
+
+## Development
+
+```
+npm test           # calculation engine tests (Node 18+)
+```
+
+- `js/calc.js` – calculation engine (no DOM; runs in Node and the browser)
+- `js/storage.js` – library storage, file format, import/export
+- `js/app.js` – user interface
+- `examples/` – example SIL check, library and CSV template
+
+### File format
+
+`.silcheck` files are JSON:
+
+```json
+{
+  "format": "silcheck",
+  "version": 1,
+  "sif": { "docNo": "", "tag": "", "mode": "low", "archMethod": "61511", "targetSil": 2, "requiredRrf": 200, "...": "" },
+  "subsystems": [
+    { "name": "Sensors", "architecture": "1oo2", "proofTestMonths": 12, "mttrHours": 8, "beta": 10, "betaD": 5,
+      "missionYears": 20, "elements": [{ "equipmentId": "ex-pt", "qty": 1 }] }
+  ],
+  "equipment": { "ex-pt": { "tag": "EX-PT", "lambdaDU": 40, "lambdaDD": 300, "...": "" } },
+  "resultsSummary": { "total": 0.0102, "rrf": 98, "achievedSil": 1 }
+}
+```
