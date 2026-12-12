@@ -104,7 +104,7 @@
       subsystems: ch.subsystems.map((s) => ({
         ...s,
         elements: s.elements
-          .map((e) => ({ qty: e.qty, equipment: ch.equipment[e.equipmentId] }))
+          .map((e) => ({ rowId: e.id, qty: e.qty, equipment: ch.equipment[e.equipmentId] }))
           .filter((e) => e.equipment),
       })),
     };
@@ -176,6 +176,7 @@
             <td>${snap ? (snap.systematicCapability ? 'SC ' + snap.systematicCapability : '–') : ''}</td>
             <td class="num">${snap ? esc(snap.ptc) + '%' : ''}</td>
             <td><input type="number" min="1" step="1" class="qty" data-sub="${si}" data-el="${ei}" data-field="qty" value="${esc(el.qty)}"></td>
+            <td class="el-share" data-el-share="${esc(el.id)}"></td>
             <td><button class="icon" title="Remove" data-action="remove-el" data-sub="${si}" data-el="${ei}">✕</button></td>
           </tr>`;
       }).join('');
@@ -201,8 +202,8 @@
         <div class="channel-label">Equipment in each channel (in series)</div>
         <div class="table-wrap">
           <table class="el-table">
-            <thead><tr><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th></th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="8" class="empty">No equipment yet.</td></tr>'}</tbody>
+            <thead><tr><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th class="el-share-h">Contribution</th><th></th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="9" class="empty">No equipment yet.</td></tr>'}</tbody>
           </table>
         </div>
         <button data-action="add-el" data-sub="${si}">+ Add equipment</button>
@@ -250,9 +251,29 @@
               <div class="contrib-val">${sci(s.value)} <span class="muted">${pct(s.share, 0)}</span></div>
             </div>`).join('')}
         </div>
+        ${topElements(r).length ? `<h3>Largest contributors</h3>
+        <div class="contrib">
+          ${topElements(r).map((e) => `
+            <div class="contrib-row">
+              <div class="contrib-name">${esc(e.tag)}${e.qty > 1 ? ' ×' + e.qty : ''} <span class="muted">${esc(e.sub)}</span></div>
+              <div class="bar"><span style="width:${(e.share * 100).toFixed(1)}%"></span></div>
+              <div class="contrib-val">${sci(e.value)} <span class="muted">${pct(e.share)}</span></div>
+            </div>`).join('')}
+        </div>` : ''}
         ${r.warnings.length ? `<h3>Warnings</h3><ul class="warnings">${[...new Set(r.warnings)].map((w) => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
-        <p class="method-note">Simplified equations of IEC 61508-6 Annex B. Imperfect proof testing handled with an effective test interval (PTC·T1 + (1−PTC)·mission time).</p>
+        <p class="method-note">Simplified equations of IEC 61508-6 Annex B. Imperfect proof testing handled with an effective test interval (PTC·T1 + (1−PTC)·mission time). Equipment contributions split each subsystem result in proportion to each item's own single-channel ${label}; approximate for redundant voting.</p>
       </div>`;
+
+    // Per-element contribution cells in the subsystem tables
+    for (const cell of $$('[data-el-share]')) cell.innerHTML = '';
+    for (const s of r.subsystems) {
+      for (const e of s.elements) {
+        const cell = $(`[data-el-share="${e.rowId}"]`);
+        if (!cell) continue;
+        cell.innerHTML = `<div class="share-val">${pct(e.share)}</div><div class="bar mini"><span style="width:${(e.share * 100).toFixed(1)}%"></span></div>`;
+        cell.title = `${label} ${sci(e.value)} – ${pct(e.subShare)} of this subsystem${s.architecture !== '1oo1' && C.ARCHITECTURES[s.architecture].m !== C.ARCHITECTURES[s.architecture].n ? ' (approx. for redundant voting)' : ''}`;
+      }
+    }
 
     // Per-subsystem summary line
     r.subsystems.forEach((s, i) => {
@@ -268,6 +289,14 @@
         <span><b>SC</b> ${silText(s.scSil)}</span>`;
     });
     return r;
+  }
+
+  function topElements(r) {
+    return r.subsystems
+      .flatMap((s) => s.elements.map((e) => ({ ...e, sub: s.name })))
+      .filter((e) => e.share > 0)
+      .sort((a, b) => b.share - a.share)
+      .slice(0, 5);
   }
 
   // ---------------------------------------------------------------------------
@@ -426,15 +455,16 @@
       const rows = ss.elements.map((el) => {
         const e = ch.equipment[el.equipmentId];
         if (!e) return '';
+        const er = res.elements.find((x) => x.rowId === el.id);
         return `<tr><td>${esc(e.tag)}</td><td>${esc(e.name)}<div class="sub">${esc([e.manufacturer, e.model].filter(Boolean).join(' '))}${e.source ? ' · ' + esc(e.source) : ''}</div></td>
           <td class="num">${el.qty}</td><td class="num">${e.lambdaDU}</td><td class="num">${e.lambdaDD}</td><td class="num">${e.lambdaSU}</td><td class="num">${e.lambdaSD}</td>
-          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td></tr>`;
+          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td><td class="num">${er ? pct(er.share) : '–'}</td></tr>`;
       }).join('');
       return `
         <h3>${esc(ss.name)} – ${ss.architecture}</h3>
         <p class="params">Proof test interval ${ss.proofTestMonths} months · MTTR ${ss.mttrHours} h · β ${ss.beta}% · β<sub>D</sub> ${ss.betaD}% · mission time ${ss.missionYears} years · HFT ${res.hft}</p>
-        <table class="rep-table"><thead><tr><th>Tag</th><th>Description</th><th>Qty</th><th>λDU</th><th>λDD</th><th>λSU</th><th>λSD</th><th>SFF</th><th>Type</th><th>SC</th><th>PTC</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="11">No equipment</td></tr>'}</tbody></table>
+        <table class="rep-table"><thead><tr><th>Tag</th><th>Description</th><th>Qty</th><th>λDU</th><th>λDD</th><th>λSU</th><th>λSD</th><th>SFF</th><th>Type</th><th>SC</th><th>PTC</th><th>% of ${label}</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="12">No equipment</td></tr>'}</tbody></table>
         <p class="params"><b>${label} ${sci(res.value)}</b> (${pct(res.share)} of total) · architectural limit ${silText(res.archSil)} · systematic capability ${silText(res.scSil)}</p>`;
     }).join('');
 

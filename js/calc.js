@@ -289,8 +289,19 @@
       archSil = Math.min(archSil, limit);
       scSil = Math.min(scSil, sc);
       if (!sc) warnings.push(`${sub.name}: ${eq.tag || eq.name || 'equipment'} has no systematic capability stated.`);
-      return { id: eq.id, tag: eq.tag, name: eq.name, sff, archLimit: limit, sc };
+      // Weight used to apportion the subsystem result between its elements:
+      // the element's own single-channel PFD (low demand) or lambda-DU (high
+      // demand). Exact for 1oo1 / NooN groups; an approximation for redundant
+      // groups, where the CCF and independent terms do not split linearly.
+      const qty = Math.max(1, Math.round(num(el.qty, 1)));
+      const r = equipmentRates(eq);
+      const ptcEl = clamp01(num(eq.ptc, 100) / 100);
+      const tEl = ptcEl * T1 + (1 - ptcEl) * Math.max(MT, T1);
+      const weight = qty * (mode === 'low' ? r.du * (tEl / 2 + MRT) + r.dd * MTTR : r.du);
+      return { rowId: el.rowId, id: eq.id, tag: eq.tag, name: eq.name, qty, sff, archLimit: limit, sc, weight };
     });
+    const wTotal = elementResults.reduce((a, e) => a + e.weight, 0);
+    for (const e of elementResults) e.subShare = wTotal > 0 ? e.weight / wTotal : 0;
 
     return {
       name: sub.name,
@@ -340,7 +351,14 @@
     return {
       mode,
       archMethod,
-      subsystems: subs.map((s) => ({ ...s, share: total > 0 ? s.value / total : 0 })),
+      subsystems: subs.map((s) => {
+        const share = total > 0 ? s.value / total : 0;
+        return {
+          ...s,
+          share,
+          elements: s.elements.map((e) => ({ ...e, value: s.value * e.subShare, share: share * e.subShare })),
+        };
+      }),
       total,
       rrf,
       requiredRrf: Number.isFinite(requiredRrf) ? requiredRrf : null,

@@ -128,3 +128,23 @@ test('full SIF evaluation picks the limiting SIL', () => {
   close(r.subsystems.reduce((a, s) => a + s.share, 0), 1);
   assert.equal(r.pass, r.achievedSil >= 2 && r.rrf >= 150);
 });
+
+test('element contributions sum to the total and are exact for 1oo1', () => {
+  const a = eq({ lambdaDU: 100, lambdaDD: 0, ptc: 100 });
+  const b = eq({ lambdaDU: 300, lambdaDD: 0, ptc: 100 });
+  const common = { proofTestMonths: 12, mttrHours: 8, beta: 10, betaD: 5, missionYears: 20 };
+  const r = C.evaluateSif({
+    mode: 'low', targetSil: 1,
+    subsystems: [
+      { name: 'S', architecture: '1oo2', elements: [{ rowId: 's1', equipment: a }], ...common },
+      { name: 'F', architecture: '1oo1', elements: [{ rowId: 'f1', equipment: a }, { rowId: 'f2', equipment: b, qty: 2 }], ...common },
+    ],
+  });
+  const all = r.subsystems.flatMap((s) => s.elements);
+  close(all.reduce((x, e) => x + e.share, 0), 1);
+  close(all.reduce((x, e) => x + e.value, 0), r.total);
+  const f = r.subsystems[1].elements;
+  close(f[0].value, 100e-9 * (C.HOURS_PER_MONTH * 12 / 2 + 8));
+  close(f[1].value, 2 * 300e-9 * (C.HOURS_PER_MONTH * 12 / 2 + 8));
+  assert.equal(f[1].rowId, 'f2');
+});

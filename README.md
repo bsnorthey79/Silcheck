@@ -4,7 +4,7 @@ A browser-based SIL verification tool for safety instrumented functions (SIFs), 
 
 - **Equipment library** – create equipment records holding the data used in SIL calculations (λDU, λDD, λSU, λSD in FIT, element type A/B, systematic capability, SFF, proof test coverage, certificate reference).
 - **SIL checks** – build a SIF from subsystems (sensors, logic solver, final elements, or your own), set voting (1oo1, 1oo2, 2oo2, 1oo3, 2oo3, 3oo3), proof test interval, MTTR, β / βD and mission time, then pull equipment from the library into each channel.
-- **Results** – PFDavg / RRF (low demand) or PFH (high demand), SIL from probability, architectural constraints (IEC 61511-1 Table 6 or IEC 61508-2 Route 1H) and systematic capability; achieved SIL is the lowest of the three. Contribution per subsystem and warnings.
+- **Results** – each equipment item's % contribution to the total, PFDavg / RRF (low demand) or PFH (high demand), SIL from probability, architectural constraints (IEC 61511-1 Table 6 or IEC 61508-2 Route 1H) and systematic capability; achieved SIL is the lowest of the three. Contribution per subsystem and warnings.
 - **Files** – save and open `.silcheck` files. Each file carries a copy of the equipment data it uses, so results never change silently when the library is edited; the app flags any equipment whose library data has changed and lets you update it.
 - **Report** – printable verification report (use *Save as PDF* in the print dialog).
 

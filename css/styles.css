@@ -179,3 +179,9 @@ dialog.confirm p { margin: 0 0 8px; font-size: 14px; }
   .report h3, .report table { break-inside: avoid; }
   @page { margin: 15mm; }
 }
+
+/* element contribution */
+.el-share { min-width: 90px; }
+.share-val { font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.bar.mini { height: 5px; margin-top: 3px; }
+.el-table td:not(:first-child) { white-space: nowrap; }
