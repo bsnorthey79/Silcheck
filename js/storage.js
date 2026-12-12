@@ -14,12 +14,12 @@
   const EQUIPMENT_FIELDS = [
     'id', 'tag', 'name', 'category', 'manufacturer', 'model',
     'lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD',
-    'elementType', 'systematicCapability', 'sff', 'ptc', 'source', 'notes',
+    'elementType', 'systematicCapability', 'archSilCert', 'sff', 'ptc', 'source', 'notes',
   ];
   // Fields that affect the calculation - used to detect library changes
   const CALC_FIELDS = [
     'lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD',
-    'elementType', 'systematicCapability', 'sff', 'ptc',
+    'elementType', 'systematicCapability', 'archSilCert', 'sff', 'ptc',
   ];
 
   function uid(prefix) {
@@ -37,6 +37,7 @@
       out[f] = Number.isFinite(n) ? n : 0;
     }
     out.systematicCapability = parseInt(out.systematicCapability, 10) || 0;
+    out.archSilCert = parseInt(out.archSilCert, 10) || '';
     const ptc = parseFloat(out.ptc);
     out.ptc = Number.isFinite(ptc) ? ptc : 100;
     const sff = parseFloat(out.sff);
@@ -68,6 +69,9 @@
   const BUILTIN_LIBRARY = [
     { id: 'moore-sta-hlprg-relay', tag: 'STA-HLPRG-RLY', name: 'Moore Industries STA safety trip alarm, HLPRG, relay output', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U [DIN]', lambdaDU: 90.8, lambdaDD: 571.9, lambdaSU: 648.3, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES },
     { id: 'moore-sta-hlprg-ao', tag: 'STA-HLPRG-AO', name: 'Moore Industries STA safety trip alarm, HLPRG, analog output (-AO)', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U/-AO [DIN]', lambdaDU: 92.7, lambdaDD: 578.9, lambdaSU: 653.6, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES },
+    { id: 'pilz-777587', tag: 'PZE-X4.1P', name: 'Pilz PZE X4.1P contact expansion module, 24 V DC, 4 N/O safety contacts', category: 'other', manufacturer: 'Pilz', model: 'PZE X4.1P 24VDC 4n/o (777587)', lambdaDU: 2.31, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'B', systematicCapability: 3, archSilCert: 3, ptc: 100,
+      source: 'Pilz operating manual PZE X4.1P 1003203-EN-09: PL e, Cat. 4, SIL CL 3, PFHd 2.31E-09/h, IEC 61511 SIL 3, PFD 2.03E-06, TM 20 years',
+      notes: 'Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit.' },
   ].map(normaliseEquipment);
   const BUILTIN_SEEN_KEY = 'silcheck.builtinSeen.v1';
 

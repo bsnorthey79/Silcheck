@@ -142,7 +142,7 @@
         <label>λSD – safe detected<input name="lambdaSD" type="number" step="any" min="0" value="0"></label>
       </div>
       <h3>Capability</h3>
-      <div class="grid g4">
+      <div class="grid g5">
         <label>Element type
           <select name="elementType"><option value="A">Type A</option><option value="B">Type B</option></select>
         </label>
@@ -152,12 +152,15 @@
             <option value="2">SC 2</option><option value="3">SC 3</option><option value="4">SC 4</option>
           </select>
         </label>
+        <label>Certified SIL as single unit<select name="archSilCert">
+            <option value="">Not stated (use SFF/HFT)</option><option value="1">SIL 1</option>
+            <option value="2">SIL 2</option><option value="3">SIL 3</option></select></label>
         <label>SFF % (blank = calculate)<input name="sff" type="number" step="any" min="0" max="100"></label>
         <label>Proof test coverage %<input name="ptc" type="number" step="any" min="0" max="100" value="100"></label>
       </div>
       <div class="grid g2">
-        <label>Data source / certificate ref.<input name="source" placeholder="e.g. exida FMEDA ABC 12/03-045 R001"></label>
-        <label>Notes<input name="notes"></label>
+        <label>Data source / certificate ref.<textarea name="source" rows="3" placeholder="e.g. exida FMEDA ABC 12/03-045 R001"></textarea></label>
+        <label>Notes<textarea name="notes" rows="3"></textarea></label>
       </div>
       <p class="hint" id="eqCalcHint"></p>
       <div class="dialog-actions">

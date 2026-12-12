@@ -291,7 +291,7 @@
           <td class="num">${esc(e.lambdaDU)}</td><td class="num">${esc(e.lambdaDD)}</td>
           <td class="num">${esc(e.lambdaSU)}</td><td class="num">${esc(e.lambdaSD)}</td>
           <td class="num">${pct(C.equipmentSff(e))}</td>
-          <td>${esc(e.elementType)}</td>
+          <td>${esc(e.elementType)}${e.archSilCert ? `<div class="sub">SIL ${e.archSilCert} as unit</div>` : ''}</td>
           <td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td>
           <td class="num">${esc(e.ptc)}%</td>
           <td class="actions">
@@ -428,7 +428,7 @@
         if (!e) return '';
         return `<tr><td>${esc(e.tag)}</td><td>${esc(e.name)}<div class="sub">${esc([e.manufacturer, e.model].filter(Boolean).join(' '))}${e.source ? ' · ' + esc(e.source) : ''}</div></td>
           <td class="num">${el.qty}</td><td class="num">${e.lambdaDU}</td><td class="num">${e.lambdaDD}</td><td class="num">${e.lambdaSU}</td><td class="num">${e.lambdaSD}</td>
-          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td></tr>`;
+          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td></tr>`;
       }).join('');
       return `
         <h3>${esc(ss.name)} – ${ss.architecture}</h3>

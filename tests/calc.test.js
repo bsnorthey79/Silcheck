@@ -74,6 +74,15 @@ test('61508 Route 1H tables', () => {
   assert.equal(C.archSilRoute1H(1, 0.7, 'A'), 3);
 });
 
+test('certified single-unit SIL overrides SFF/HFT tables', () => {
+  const relay = eq({ lambdaDU: 2.31, archSilCert: 3, systematicCapability: 3 });
+  const sub = { name: 'R', architecture: '1oo1', elements: [{ equipment: relay }], proofTestMonths: 12 };
+  assert.equal(C.evaluateSubsystem(sub, 'low', 'route1h').archSil, 3);
+  assert.equal(C.evaluateSubsystem(sub, 'low', '61511').archSil, 3);
+  const plain = { ...sub, elements: [{ equipment: eq({ lambdaDU: 2.31 }) }] };
+  assert.equal(C.evaluateSubsystem(plain, 'low', 'route1h').archSil, 0);
+});
+
 test('SFF computed from rates or taken from stated value', () => {
   close(C.equipmentSff(eq({ lambdaDU: 10, lambdaDD: 40, lambdaSU: 25, lambdaSD: 25 })), 0.9);
   close(C.equipmentSff(eq({ sff: 92 })), 0.92);

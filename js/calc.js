@@ -277,10 +277,14 @@
     const elementResults = elements.map((el) => {
       const eq = el.equipment;
       const sff = equipmentSff(eq);
-      const limit =
+      let limit =
         archMethod === 'route1h'
           ? archSilRoute1H(hft, sff, eq.elementType)
           : archSil61511(hft, mode);
+      // Devices with internal redundancy (e.g. dual-channel safety relays)
+      // whose certificate states the SIL they can be used to as a single unit
+      const cert = Math.round(num(eq.archSilCert, 0));
+      if (cert > 0) limit = Math.min(4, Math.max(limit, cert + hft));
       const sc = Math.round(num(eq.systematicCapability, 0));
       archSil = Math.min(archSil, limit);
       scSil = Math.min(scSil, sc);

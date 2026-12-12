@@ -44,6 +44,9 @@ The library lives in the browser's local storage. Export it to back it up or sha
 Manufacturer data built into the app (added to your library automatically, once) is kept in `js/storage.js` (`BUILTIN_LIBRARY`) and exported to `library/` for import elsewhere:
 
 - Moore Industries STA safety trip alarm, HLPRG – relay output and analog output (exida certificate MII 1103026 C001 Rev 4.0)
+- Pilz PZE X4.1P contact expansion module, 777587 (operating manual 1003203-EN-09). Pilz publishes PFHd/PFD rather than FMEDA rates, so λDU is entered as the PFHd (conservative) and the certified SIL 3 single-unit capability is used for architectural constraints
+
+For devices with internal redundancy (e.g. dual-channel safety relays), set *Certified SIL as single unit* in the equipment editor; this is used instead of the SFF/HFT tables when it gives a higher limit.
 
 The example library entries (tags `EX-…`) are illustrative generic values, not certificate data – replace them with your own.
 
