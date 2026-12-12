@@ -477,6 +477,35 @@
     }
   }
 
+  function fileBase() {
+    const s = state.check.sif;
+    return ([s.docNo, s.tag].filter(Boolean).join(' ') || 'SIL check').replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
+  }
+
+  async function offerFile(text, name, mime) {
+    try {
+      const saved = await S.download(text, name, mime);
+      if (saved) toast(`Saved ${saved}`);
+    } catch (e) {
+      toast('Could not save: ' + e.message, true);
+    }
+  }
+
+  // Stand-alone HTML for the report / drawing, opened and printed outside claude.ai
+  function printableHtml(title, body, drawingOnly) {
+    const css = `body{font-family:system-ui,Segoe UI,Roboto,sans-serif;font-size:10pt;color:#000;margin:15mm}
+h1{font-size:16pt;margin:0 0 10pt}h2{font-size:12pt;margin:14pt 0 6pt;border-bottom:1px solid #999;padding-bottom:2pt}
+h3{font-size:10.5pt;margin:10pt 0 4pt}table{border-collapse:collapse;width:100%}
+.rep-fields th{width:35%;text-align:left;color:#333;font-weight:600;border-bottom:1px solid #ddd;padding:3pt 6pt}
+.rep-fields td{border-bottom:1px solid #ddd;padding:3pt 6pt}
+.rep-table th,.rep-table td{border:1px solid #bbb;padding:3pt 4pt;font-size:9pt;text-align:left;vertical-align:top}
+.sub{color:#555;font-size:8pt}.params{margin:4pt 0}.footer{margin-top:20pt;font-size:8pt;color:#666}
+.drawing-page{break-before:page;page:drawing}.drawing-page.only{break-before:auto}.drawing-page svg{width:100%;height:auto}
+@page{margin:15mm}@page drawing{size:A3 landscape;margin:10mm}
+@media screen{.drawing-page{margin-top:24px}}`;
+    return `<!DOCTYPE html><html lang="en-GB"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body${drawingOnly ? ' style="margin:10mm"' : ''}>${body}</body></html>`;
+  }
+
   async function confirmDiscard() {
     return !state.dirty || ask('You have unsaved changes to this SIL check. Discard them?', 'Discard');
   }
@@ -639,7 +668,10 @@
       case 'save-as': save(true); break;
       case 'print':
         buildReport();
-        window.print();
+        if (await S.hostDownloads()) {
+          // Printing is blocked inside claude.ai pages: hand over the report as a file
+          await offerFile(printableHtml('SIL verification ' + (state.check.sif.tag || ''), $('#report').innerHTML), fileBase() + ' report.html', 'text/html');
+        } else window.print();
         break;
       case 'add-subsystem':
         ch.subsystems.push(S.newSubsystem('New subsystem', 'other'));
@@ -688,18 +720,22 @@
         break;
       }
       case 'lib-export':
-        S.download(S.exportLibrary(state.library), 'SilCheck equipment library.json', 'application/json');
+        await offerFile(S.exportLibrary(state.library), 'SilCheck equipment library.json', 'application/json');
         break;
       case 'lib-import': $('#libImportInput').click(); break;
       case 'eq-cancel': $('#eqDialog').close(); break;
       case 'loop-print':
+        if (await S.hostDownloads()) {
+          await offerFile(printableHtml('Loop drawing ' + (state.check.loop.drawingNo || state.check.sif.tag || ''), `<div class="drawing-page only">${loopSvg()}</div>`, true), fileBase() + ' loop drawing.html', 'text/html');
+          break;
+        }
         document.body.classList.add('print-drawing');
         buildDrawingPrint();
         window.print();
         break;
       case 'loop-svg': {
         const svg = loopSvg();
-        S.download('<?xml version="1.0" encoding="UTF-8"?>\n' + svg, `${(state.check.loop.drawingNo || state.check.sif.tag || 'Loop drawing').replace(/[^\p{L}\p{N} ._-]/gu, '')}.svg`, 'image/svg+xml');
+        await offerFile('<?xml version="1.0" encoding="UTF-8"?>\n' + svg, `${(state.check.loop.drawingNo || state.check.sif.tag || 'Loop drawing').replace(/[^\p{L}\p{N} ._-]/gu, '')}.svg`, 'image/svg+xml');
         break;
       }
       case 'loop-reset':

@@ -327,11 +327,38 @@
         // fall through to download (e.g. inside a sandboxed iframe)
       }
     }
-    download(text, suggestedName, mime);
-    return { handle: null, name: suggestedName };
+    const name = await download(text, suggestedName, mime);
+    if (!name) return null;
+    return { handle: null, name };
   }
 
-  function download(text, name, mime) {
+  // When running as a page on claude.ai, files are offered through the
+  // platform's downloads capability (plain downloads are blocked there).
+  let hostDl;
+  function hostDownloads() {
+    if (hostDl === undefined) {
+      hostDl = typeof window !== 'undefined' && window.claude && typeof window.claude.use === 'function'
+        ? window.claude.use('downloads').catch(() => null)
+        : Promise.resolve(null);
+    }
+    return hostDl;
+  }
+
+  /** Returns the saved file name, or null if the viewer declined. */
+  async function download(text, name, mime) {
+    const dl = await hostDownloads();
+    if (dl) {
+      // The platform only accepts common extensions
+      const filename = /\.silcheck$/i.test(name) ? name + '.json' : name;
+      try {
+        await dl.save({ filename, data: text });
+        return filename;
+      } catch (e) {
+        if (e && e.code === 'declined') return null;
+        if (e && e.code === 'host_unavailable') throw new Error('this app cannot save files – open the page in a browser or on a computer');
+        throw new Error((e && e.message) || 'download not available here');
+      }
+    }
     const blob = new Blob([text], { type: mime || 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -339,6 +366,7 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    return name;
   }
 
   async function openWithPicker() {
@@ -353,6 +381,6 @@
     uid, normaliseEquipment, BUILTIN_LIBRARY, sameCalcData, EQUIPMENT_FIELDS,
     loadLibrary, saveLibrary, exportLibrary, parseLibrary, libraryToCsv,
     newCheck, newSubsystem, serialiseCheck, parseCheck, saveDraft, loadDraft,
-    saveFile, download, openWithPicker, canPick,
+    saveFile, download, hostDownloads, openWithPicker, canPick,
   };
 })(typeof self !== 'undefined' ? self : this);
