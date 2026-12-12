@@ -277,7 +277,7 @@
         ...newSubsystem(s.name || 'Subsystem', s.role || 'other'),
         ...s,
         id: s.id || uid('ss'),
-        elements: (s.elements || []).map((e) => ({ id: e.id || uid('el'), equipmentId: e.equipmentId, qty: e.qty || 1 })),
+        elements: (s.elements || []).map((e) => ({ id: e.id || uid('el'), equipmentId: e.equipmentId, qty: e.qty || 1, tag: e.tag || '' })),
       })),
       equipment: {},
       loop: { ...base.loop, ...(data.loop || {}), rows: { ...((data.loop || {}).rows || {}) } },

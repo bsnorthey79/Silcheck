@@ -298,7 +298,7 @@
       const ptcEl = clamp01(num(eq.ptc, 100) / 100);
       const tEl = ptcEl * T1 + (1 - ptcEl) * Math.max(MT, T1);
       const weight = qty * (mode === 'low' ? r.du * (tEl / 2 + MRT) + r.dd * MTTR : r.du);
-      return { rowId: el.rowId, id: eq.id, tag: eq.tag, name: eq.name, qty, sff, archLimit: limit, sc, weight };
+      return { rowId: el.rowId, userTag: el.userTag || '', id: eq.id, tag: eq.tag, name: eq.name, qty, sff, archLimit: limit, sc, weight };
     });
     const wTotal = elementResults.reduce((a, e) => a + e.weight, 0);
     for (const e of elementResults) e.subShare = wTotal > 0 ? e.weight / wTotal : 0;

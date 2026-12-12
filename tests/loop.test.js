@@ -61,3 +61,15 @@ test('warns when more input channels than logic solver inputs, and allocates uni
   assert.deepEqual(m2.inputs.map((r) => r.logicTag), ['LSA', 'LSB']);
   assert.deepEqual(m2.outputs.map((r) => r.logicTag), ['LSA', 'LSA']);
 });
+
+test('user tags from the SIL check name the loop instances', () => {
+  const c = check();
+  c.subsystems[0].elements[0].tag = 'PT6151A, PT6151B';
+  c.subsystems[2].elements[0].tag = 'XY6151';
+  c.subsystems[1].elements[0].tag = 'PY6151';
+  const m = L.buildModel(c);
+  assert.deepEqual(m.inputs.map((r) => r.values.tag), ['PT6151A', 'PT6151B']);
+  assert.deepEqual(m.outputs.map((r) => r.values.tag), ['XY6151A', 'XY6151B']);
+  assert.equal(m.logic[0].tag, 'PY6151');
+  assert.equal(m.inputs[0].values.fieldCable, 'C-PT6151A');
+});

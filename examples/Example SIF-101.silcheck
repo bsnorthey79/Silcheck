@@ -31,7 +31,8 @@
         {
           "id": "el-mxkphciwo8qgo",
           "equipmentId": "foxboro-idp10s-hart",
-          "qty": 1
+          "qty": 1,
+          "tag": "PT-101"
         }
       ]
     },
@@ -49,12 +50,14 @@
         {
           "id": "el-mxkphciw7t80q",
           "equipmentId": "moore-sta-hlprg-relay",
-          "qty": 1
+          "qty": 1,
+          "tag": "PY-101"
         },
         {
           "id": "el-mxkphciw1ytb8",
           "equipmentId": "pilz-777587",
-          "qty": 1
+          "qty": 1,
+          "tag": "KR-101"
         }
       ]
     },
@@ -72,17 +75,20 @@
         {
           "id": "el-mxkphciwuk9j9",
           "equipmentId": "ex-sov",
-          "qty": 1
+          "qty": 1,
+          "tag": "XY-101"
         },
         {
           "id": "el-mxkphciwka25e",
           "equipmentId": "norbro-40r-sr",
-          "qty": 1
+          "qty": 1,
+          "tag": "XV-101 ACT"
         },
         {
           "id": "el-mxkphciw7zhiw",
           "equipmentId": "ex-bv",
-          "qty": 1
+          "qty": 1,
+          "tag": "XV-101"
         }
       ]
     }
@@ -227,17 +233,9 @@
     "jbTag": "JB-01",
     "marshTag": "MC-01",
     "sisTag": "SIS-01",
-    "rows": {
-      "ss-mxkphcivcpzts|0|el-mxkphciwo8qgo|0": {
-        "tag": "PT-101"
-      },
-      "ss-mxkphcivtmus2|0|el-mxkphciwuk9j9|0": {
-        "tag": "XY-101",
-        "chainTags": "XV-101 ACT, XV-101"
-      }
-    }
+    "rows": {}
   },
-  "savedAt": "2026-12-12T17:45:50.506Z",
+  "savedAt": "2026-12-12T17:50:43.764Z",
   "resultsSummary": {
     "mode": "low",
     "total": 0.01785833907999999,

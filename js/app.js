@@ -106,7 +106,7 @@
       subsystems: ch.subsystems.map((s) => ({
         ...s,
         elements: s.elements
-          .map((e) => ({ rowId: e.id, qty: e.qty, equipment: ch.equipment[e.equipmentId] }))
+          .map((e) => ({ rowId: e.id, userTag: e.tag || '', qty: e.qty, equipment: ch.equipment[e.equipmentId] }))
           .filter((e) => e.equipment),
       })),
     };
@@ -172,6 +172,7 @@
         if (stale) staleCount++;
         return `
           <tr>
+            <td><input class="tag-input" data-sub="${si}" data-el="${ei}" data-field="tag" value="${esc(el.tag || '')}" placeholder="${esc(tagHint(s, snap))}" autocomplete="off" spellcheck="false"></td>
             <td><select data-sub="${si}" data-el="${ei}" data-field="equipmentId">${equipmentOptions(s.role, el.equipmentId)}</select>
               ${stale ? `<div class="stale">Library data has changed since this was added. <button class="link" data-action="refresh-el" data-sub="${si}" data-el="${ei}">Update</button></div>` : ''}
               ${snap && !lib ? '<div class="stale">Not in your library – using data saved in this file.</div>' : ''}
@@ -208,8 +209,8 @@
         <div class="channel-label">Equipment in each channel (in series)</div>
         <div class="table-wrap">
           <table class="el-table">
-            <thead><tr><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th class="el-share-h">Contribution</th><th></th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="9" class="empty">No equipment yet.</td></tr>'}</tbody>
+            <thead><tr><th>Tag</th><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th class="el-share-h">Contribution</th><th></th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="10" class="empty">No equipment yet.</td></tr>'}</tbody>
           </table>
         </div>
         <button data-action="add-el" data-sub="${si}">+ Add equipment</button>
@@ -261,7 +262,7 @@
         <div class="contrib">
           ${topElements(r).map((e) => `
             <div class="contrib-row">
-              <div class="contrib-name">${esc(e.tag)}${e.qty > 1 ? ' ×' + e.qty : ''} <span class="muted">${esc(e.sub)}</span></div>
+              <div class="contrib-name">${esc(e.userTag || e.tag)}${e.qty > 1 ? ' ×' + e.qty : ''} <span class="muted">${esc(e.userTag ? e.tag + ' · ' + e.sub : e.sub)}</span></div>
               <div class="bar"><span style="width:${(e.share * 100).toFixed(1)}%"></span></div>
               <div class="contrib-val">${sci(e.value)} <span class="muted">${pct(e.share)}</span></div>
             </div>`).join('')}
@@ -346,6 +347,13 @@
   }
   function buildDrawingPrint() {
     $('#report').innerHTML = `<div class="drawing-page">${loopSvg()}</div>`;
+  }
+
+  // Placeholder for the tag box: shows how many tags a row can take
+  function tagHint(s, snap) {
+    const n = (C.ARCHITECTURES[s.architecture] || { n: 1 }).n;
+    const base = { sensor: 'PT6151', logic: 'PY6151', final: 'XV6151', other: 'PB6151' }[snap ? snap.category : s.role] || 'TAG';
+    return n > 1 ? Array.from({ length: n }, (_, i) => base + String.fromCharCode(65 + i)).join(', ') : 'e.g. ' + base + 'A';
   }
 
   function topElements(r) {
@@ -513,7 +521,7 @@
         const e = ch.equipment[el.equipmentId];
         if (!e) return '';
         const er = res.elements.find((x) => x.rowId === el.id);
-        return `<tr><td>${esc(e.tag)}</td><td>${esc(e.name)}<div class="sub">${esc([e.manufacturer, e.model].filter(Boolean).join(' '))}${e.source ? ' · ' + esc(e.source) : ''}</div></td>
+        return `<tr><td>${esc(el.tag || e.tag)}${el.tag ? `<div class="sub">${esc(e.tag)}</div>` : ''}</td><td>${esc(e.name)}<div class="sub">${esc([e.manufacturer, e.model].filter(Boolean).join(' '))}${e.source ? ' · ' + esc(e.source) : ''}</div></td>
           <td class="num">${el.qty}</td><td class="num">${e.lambdaDU}</td><td class="num">${e.lambdaDD}</td><td class="num">${e.lambdaSU}</td><td class="num">${e.lambdaSD}</td>
           <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td><td class="num">${er ? pct(er.share) : '–'}</td></tr>`;
       }).join('');
@@ -595,11 +603,12 @@
           renderResults();
           return;
         }
-        item.qty = Math.max(1, parseInt(el.value, 10) || 1);
+        if (el.dataset.field === 'tag') item.tag = el.value;
+        else item.qty = Math.max(1, parseInt(el.value, 10) || 1);
       } else {
         const numeric = ['proofTestMonths', 'mttrHours', 'beta', 'betaD', 'missionYears'];
         sub[el.dataset.field] = numeric.includes(el.dataset.field) ? parseFloat(el.value) : el.value;
-        if (el.dataset.field === 'role') renderSubsystems();
+        if (el.dataset.field === 'role' || el.dataset.field === 'architecture') renderSubsystems();
       }
       markDirty();
       renderResults();

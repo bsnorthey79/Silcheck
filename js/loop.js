@@ -28,6 +28,20 @@
   const splitTerms = (s) => String(s || '').split('/').map((t) => t.trim()).filter(Boolean);
   const letter = (i) => String.fromCharCode(65 + i);
 
+  /**
+   * Tag for one instance of an element: the user's tag(s) from the SIL check
+   * (comma-separated, one per channel/quantity, in order), else the
+   * equipment tag with a channel letter / number.
+   */
+  function instanceTag(el, eq, n, ch, qty, q) {
+    const user = String(el.tag || '').split(',').map((t) => t.trim()).filter(Boolean);
+    const idx = ch * qty + q;
+    // One tag for several instances: add channel letter / number to it
+    if (user.length === 1 && (n > 1 || qty > 1)) return user[0] + (n > 1 ? letter(ch) : '') + (qty > 1 ? '-' + (q + 1) : '');
+    if (user[idx]) return user[idx];
+    return eq.tag + (n > 1 ? letter(ch) : '') + (qty > 1 ? '-' + (q + 1) : '');
+  }
+
   function newLoop() {
     return { drawingNo: '', revision: '', jbTag: 'JB-01', marshTag: 'MC-01', sisTag: 'SIS-01', rows: {} };
   }
@@ -63,7 +77,7 @@
           for (const { el, eq } of items) {
             const qty = Math.max(1, parseInt(el.qty, 10) || 1);
             for (let q = 0; q < qty; q++) {
-              logic.push({ eq, tag: eq.tag + (n > 1 ? letter(ch) : '') + (qty > 1 ? '-' + (q + 1) : ''), sub: ss.name, voting: ss.architecture });
+              logic.push({ eq, tag: instanceTag(el, eq, n, ch, qty, q), sub: ss.name, voting: ss.architecture });
             }
           }
         }
@@ -77,7 +91,7 @@
         for (const { el, eq } of items) {
           const qty = Math.max(1, parseInt(el.qty, 10) || 1);
           for (let q = 0; q < qty; q++) {
-            const inst = { el, eq, q, ch, defaultTag: eq.tag + (n > 1 ? letter(ch) : '') + (qty > 1 ? '-' + (q + 1) : '') };
+            const inst = { el, eq, q, ch, defaultTag: instanceTag(el, eq, n, ch, qty, q) };
             if (eq.category === 'other') marsh.push(inst);
             else if (eq.category === 'logic') sis.push(inst);
             else field.push(inst);
@@ -299,7 +313,7 @@
     let iy = ly + 38;
     if (!logic.length) s += text(lx + 10, iy, 'No logic solver equipment selected', { size: 10, fill: '#666' });
     for (const item of logic.slice(0, 8)) {
-      s += text(lx + 10, iy, item.tag, { size: 10.5, weight: 700 });
+      s += text(lx + 10, iy, item.tag + (item.tag !== item.eq.tag ? '  (' + item.eq.tag + ')' : ''), { size: 10.5, weight: 700 });
       s += text(lx + 10, iy + 13, (item.eq.name || '').slice(0, 52), { size: 9, fill: '#333' });
       const io = [item.eq.terminals && 'In: ' + item.eq.terminals, item.eq.terminalsOut && 'Out: ' + item.eq.terminalsOut].filter(Boolean).join('   ');
       if (io) s += text(lx + 10, iy + 25, io.slice(0, 60), { size: 8.5, fill: '#555' });
@@ -402,5 +416,5 @@
       ${s}</svg>`;
   }
 
-  return { SIGNALS, NON_ELECTRICAL, ROW_FIELDS, newLoop, buildModel, render, defaultSignal, isElectrical };
+  return { instanceTag, SIGNALS, NON_ELECTRICAL, ROW_FIELDS, newLoop, buildModel, render, defaultSignal, isElectrical };
 });
