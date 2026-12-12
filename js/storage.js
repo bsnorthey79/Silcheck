@@ -72,6 +72,9 @@
     { id: 'pilz-777587', tag: 'PZE-X4.1P', name: 'Pilz PZE X4.1P contact expansion module, 24 V DC, 4 N/O safety contacts', category: 'other', manufacturer: 'Pilz', model: 'PZE X4.1P 24VDC 4n/o (777587)', lambdaDU: 2.31, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'B', systematicCapability: 3, archSilCert: 3, ptc: 100,
       source: 'Pilz operating manual PZE X4.1P 1003203-EN-09: PL e, Cat. 4, SIL CL 3, PFHd 2.31E-09/h, IEC 61511 SIL 3, PFD 2.03E-06, TM 20 years',
       notes: 'Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit.' },
+    { id: 'foxboro-idp10s-hart', tag: 'IDP10S', name: 'Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (SIL 2)', category: 'sensor', manufacturer: 'Schneider Electric (Foxboro)', model: 'IDP10S, HART electronics', lambdaDU: 62, lambdaDD: 996, lambdaSU: 1340, lambdaSD: 0, elementType: 'B', systematicCapability: 3, ptc: 100,
+      source: 'Schneider product specification PSS 2A-1S10 A (revision with SFF 97.42%): λ 2400, λS 1340, λDD 996, λDU 62 FIT; TÜV SIL 2 (HFT 0), SIL 3 (1oo2), SC 3',
+      notes: 'λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Spec sheet quotes PFDavg 2.7E-4 for 1-year test, proof test interval up to 5 years for SIL 2. HART version only. An earlier PSS 2A-1S10 A (Jan 2020) gave λ 1113, λS 698, λDD 356, λDU 58 FIT (SFF 94.76%) – check which applies to your units. Proof test coverage not on spec sheet – set from the safety manual.' },
   ].map(normaliseEquipment);
   const BUILTIN_SEEN_KEY = 'silcheck.builtinSeen.v1';
 
