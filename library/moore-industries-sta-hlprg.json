@@ -1,0 +1,43 @@
+{
+  "format": "silcheck-library",
+  "version": 1,
+  "exportedAt": "2026-12-12T16:12:08.343Z",
+  "equipment": [
+    {
+      "id": "moore-sta-hlprg-relay",
+      "tag": "STA-HLPRG-RLY",
+      "name": "Moore Industries STA safety trip alarm, HLPRG, relay output",
+      "category": "logic",
+      "manufacturer": "Moore Industries",
+      "model": "STA/HLPRG/3PRG/U [DIN]",
+      "lambdaDU": 90.8,
+      "lambdaDD": 571.9,
+      "lambdaSU": 648.3,
+      "lambdaSD": 65.7,
+      "elementType": "B",
+      "systematicCapability": 3,
+      "sff": "",
+      "ptc": 100,
+      "source": "exida certificate MII 1103026 C001 Rev 4.0 (31 Dec 2024); safety manual 225-748-01Q",
+      "notes": "Logic solver / trip amplifier, mA or V input. Certificate: SIL 2 at HFT 0, SIL 3 at HFT 1 (Route 1H). Proof test coverage not on certificate – set from the safety manual proof test procedure."
+    },
+    {
+      "id": "moore-sta-hlprg-ao",
+      "tag": "STA-HLPRG-AO",
+      "name": "Moore Industries STA safety trip alarm, HLPRG, analog output (-AO)",
+      "category": "logic",
+      "manufacturer": "Moore Industries",
+      "model": "STA/HLPRG/3PRG/U/-AO [DIN]",
+      "lambdaDU": 92.7,
+      "lambdaDD": 578.9,
+      "lambdaSU": 653.6,
+      "lambdaSD": 65.7,
+      "elementType": "B",
+      "systematicCapability": 3,
+      "sff": "",
+      "ptc": 100,
+      "source": "exida certificate MII 1103026 C001 Rev 4.0 (31 Dec 2024); safety manual 225-748-01Q",
+      "notes": "Logic solver / trip amplifier, mA or V input. Certificate: SIL 2 at HFT 0, SIL 3 at HFT 1 (Route 1H). Proof test coverage not on certificate – set from the safety manual proof test procedure."
+    }
+  ]
+}

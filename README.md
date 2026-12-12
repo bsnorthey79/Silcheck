@@ -41,6 +41,10 @@ The library lives in the browser's local storage. Export it to back it up or sha
 | Systematic capability | Lowest SC of any element in the SIF (no credit taken for diverse redundancy) |
 | SIL bands | Low demand: PFDavg 10⁻²–10⁻¹ SIL 1 … 10⁻⁵–10⁻⁴ SIL 4. High demand: PFH 10⁻⁶–10⁻⁵ SIL 1 … 10⁻⁹–10⁻⁸ SIL 4 |
 
+Manufacturer data built into the app (added to your library automatically, once) is kept in `js/storage.js` (`BUILTIN_LIBRARY`) and exported to `library/` for import elsewhere:
+
+- Moore Industries STA safety trip alarm, HLPRG – relay output and analog output (exida certificate MII 1103026 C001 Rev 4.0)
+
 The example library entries (tags `EX-…`) are illustrative generic values, not certificate data – replace them with your own.
 
 Results should be reviewed by a competent person before being relied on, in line with your FSMS.

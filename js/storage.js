@@ -61,19 +61,50 @@
     { id: 'ex-bv', tag: 'EX-BV', name: 'EXAMPLE ball valve, full stroke tested', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 600, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 80, source: 'Example only – replace with certificate data' },
   ].map(normaliseEquipment);
 
+  // Manufacturer data built into the app. Added to every user's library once
+  // (if they later delete an item it is not added back).
+  const STA_SOURCE = 'exida certificate MII 1103026 C001 Rev 4.0 (31 Dec 2024); safety manual 225-748-01Q';
+  const STA_NOTES = 'Logic solver / trip amplifier, mA or V input. Certificate: SIL 2 at HFT 0, SIL 3 at HFT 1 (Route 1H). Proof test coverage not on certificate – set from the safety manual proof test procedure.';
+  const BUILTIN_LIBRARY = [
+    { id: 'moore-sta-hlprg-relay', tag: 'STA-HLPRG-RLY', name: 'Moore Industries STA safety trip alarm, HLPRG, relay output', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U [DIN]', lambdaDU: 90.8, lambdaDD: 571.9, lambdaSU: 648.3, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES },
+    { id: 'moore-sta-hlprg-ao', tag: 'STA-HLPRG-AO', name: 'Moore Industries STA safety trip alarm, HLPRG, analog output (-AO)', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U/-AO [DIN]', lambdaDU: 92.7, lambdaDD: 578.9, lambdaSU: 653.6, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES },
+  ].map(normaliseEquipment);
+  const BUILTIN_SEEN_KEY = 'silcheck.builtinSeen.v1';
+
+  function addBuiltins(list) {
+    let seen = [];
+    try { seen = JSON.parse(localStorage.getItem(BUILTIN_SEEN_KEY) || '[]'); } catch (e) { /* ignore */ }
+    let changed = false;
+    for (const b of BUILTIN_LIBRARY) {
+      if (seen.includes(b.id)) continue;
+      if (!list.some((e) => e.id === b.id)) list.push({ ...b });
+      seen.push(b.id);
+      changed = true;
+    }
+    if (changed) {
+      try { localStorage.setItem(BUILTIN_SEEN_KEY, JSON.stringify(seen)); } catch (e) { /* ignore */ }
+      saveLibrary(list);
+    }
+    return list;
+  }
+
   // ---------------------------------------------------------------------------
   // Library persistence
   // ---------------------------------------------------------------------------
   function loadLibrary() {
+    let list;
     try {
       const raw = localStorage.getItem(LIB_KEY);
-      if (raw === null) return EXAMPLE_LIBRARY.map((e) => ({ ...e }));
-      const data = JSON.parse(raw);
-      return Array.isArray(data) ? data.map(normaliseEquipment) : [];
+      if (raw === null) list = EXAMPLE_LIBRARY.map((e) => ({ ...e }));
+      else {
+        const data = JSON.parse(raw);
+        list = Array.isArray(data) ? data.map(normaliseEquipment) : [];
+      }
     } catch (e) {
       console.warn('Could not read library', e);
-      return EXAMPLE_LIBRARY.map((e) => ({ ...e }));
+      list = EXAMPLE_LIBRARY.map((e) => ({ ...e }));
     }
+    return addBuiltins(list);
   }
 
   function saveLibrary(list) {
@@ -297,7 +328,7 @@
   }
 
   root.SilStore = {
-    uid, normaliseEquipment, sameCalcData, EQUIPMENT_FIELDS,
+    uid, normaliseEquipment, BUILTIN_LIBRARY, sameCalcData, EQUIPMENT_FIELDS,
     loadLibrary, saveLibrary, exportLibrary, parseLibrary, libraryToCsv,
     newCheck, newSubsystem, serialiseCheck, parseCheck, saveDraft, loadDraft,
     saveFile, download, openWithPicker, canPick,
