@@ -46,6 +46,7 @@ Manufacturer data built into the app (added to your library automatically, once)
 - Moore Industries STA safety trip alarm, HLPRG – relay output and analog output (exida certificate MII 1103026 C001 Rev 4.0)
 - Pilz PZE X4.1P contact expansion module, 777587 (operating manual 1003203-EN-09). Pilz publishes PFHd/PFD rather than FMEDA rates, so λDU is entered as the PFHd (conservative) and the certified SIL 3 single-unit capability is used for architectural constraints
 - Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (PSS 2A-1S10 A)
+- Flowserve Norbro 40R actuator, spring return, de-energise to trip (exida certificate FLO 1303024 C007 Rev 4.0)
 
 For devices with internal redundancy (e.g. dual-channel safety relays), set *Certified SIL as single unit* in the equipment editor; this is used instead of the SFF/HFT tables when it gives a higher limit.
 

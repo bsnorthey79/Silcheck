@@ -75,6 +75,9 @@
     { id: 'foxboro-idp10s-hart', tag: 'IDP10S', name: 'Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (SIL 2)', category: 'sensor', manufacturer: 'Schneider Electric (Foxboro)', model: 'IDP10S, HART electronics', lambdaDU: 62, lambdaDD: 996, lambdaSU: 1340, lambdaSD: 0, elementType: 'B', systematicCapability: 3, ptc: 100,
       source: 'Schneider product specification PSS 2A-1S10 A (revision with SFF 97.42%): λ 2400, λS 1340, λDD 996, λDU 62 FIT; TÜV SIL 2 (HFT 0), SIL 3 (1oo2), SC 3',
       notes: 'λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Spec sheet quotes PFDavg 2.7E-4 for 1-year test, proof test interval up to 5 years for SIL 2. HART version only. An earlier PSS 2A-1S10 A (Jan 2020) gave λ 1113, λS 698, λDD 356, λDU 58 FIT (SFF 94.76%) – check which applies to your units. Proof test coverage not on spec sheet – set from the safety manual.' },
+    { id: 'norbro-40r-sr', tag: 'NORBRO-40R-SR', name: 'Flowserve Norbro 40R rack & pinion actuator, spring return, de-energise to trip', category: 'final', manufacturer: 'Flowserve (Norbro)', model: '40R Series spring return, sizes 05–42', lambdaDU: 372, lambdaDD: 0, lambdaSU: 305, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 100,
+      source: 'exida certificate FLO 1303024 C007 Rev 4.0 (27 Aug 2025); assessment report FLO 13/03-0024 R007 V3R3; safety manual FLOSILNOR334040R Rev 2',
+      notes: 'Actuator only – add the valve, solenoid and any other final element parts separately. Type A, Route 2H device: use IEC 61511 Table 6 (HFT) for architectural constraints; Route 1H would limit it on SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.' },
   ].map(normaliseEquipment);
   const BUILTIN_SEEN_KEY = 'silcheck.builtinSeen.v1';
 
