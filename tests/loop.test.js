@@ -51,13 +51,14 @@ test('renders an SVG with every tag', () => {
 });
 
 test('warns when more input channels than logic solver inputs, and allocates units', () => {
+  const chan = (m) => m.warnings.filter((w) => /channels/.test(w));
   const m = L.buildModel(check());
-  assert.equal(m.warnings.length, 1);
-  assert.match(m.warnings[0], /2 input channels/);
+  assert.equal(chan(m).length, 1);
+  assert.match(chan(m)[0], /2 input channels/);
   const c = check();
   c.subsystems[1].architecture = '1oo2';
   const m2 = L.buildModel(c);
-  assert.equal(m2.warnings.length, 0);
+  assert.equal(chan(m2).length, 0);
   assert.deepEqual(m2.inputs.map((r) => r.logicTag), ['LSA', 'LSB']);
   assert.deepEqual(m2.outputs.map((r) => r.logicTag), ['LSA', 'LSA']);
 });
@@ -72,4 +73,14 @@ test('user tags from the SIL check name the loop instances', () => {
   assert.deepEqual(m.outputs.map((r) => r.values.tag), ['XY6151A', 'XY6151B']);
   assert.equal(m.logic[0].tag, 'PY6151');
   assert.equal(m.inputs[0].values.fieldCable, 'C-PT6151A');
+});
+
+test('instrument schedule lists every item and flags missing tags', () => {
+  const c = check();
+  c.subsystems[0].elements[0].tag = 'PT6151';
+  const m = L.buildModel(c);
+  const tags = m.instruments.map((i) => i.tag);
+  assert.deepEqual(tags, ['PT6151A', 'PT6151B', 'SOVA', 'ACTA', 'SOVB', 'ACTB', 'LS']);
+  assert.equal(m.instruments.filter((i) => !i.tagged).length, 5);
+  assert.ok(m.warnings.some((w) => /no tag number/.test(w)));
 });

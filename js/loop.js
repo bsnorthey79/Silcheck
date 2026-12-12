@@ -77,7 +77,7 @@
           for (const { el, eq } of items) {
             const qty = Math.max(1, parseInt(el.qty, 10) || 1);
             for (let q = 0; q < qty; q++) {
-              logic.push({ eq, tag: instanceTag(el, eq, n, ch, qty, q), sub: ss.name, voting: ss.architecture });
+              logic.push({ el, eq, tag: instanceTag(el, eq, n, ch, qty, q), sub: ss.name, voting: ss.architecture });
             }
           }
         }
@@ -176,7 +176,26 @@
       for (const f of ROW_FIELDS) row.values[f] = ov[f] || d[f];
     }
 
-    return { loop, inputs, outputs, logic, rows: all, warnings };
+    // Instrument schedule – every tagged item on the drawing
+    const instruments = [];
+    const make = (eq) => [eq.manufacturer, eq.model].filter(Boolean).join(' ');
+    for (const row of all) {
+      const ov = loop.rows[row.key] || {};
+      const loopName = row.subsystem + (row.channel ? ' ' + row.channel : '');
+      if (row.device) instruments.push({ tag: row.values.tag, eq: row.device.eq, location: 'Field', loop: loopName, tagged: !!(ov.tag || row.device.el.tag) });
+      const chain = String(row.values.chainTags || '').split(',').map((t) => t.trim());
+      row.passive.forEach((p, i) => instruments.push({ tag: chain[i] || p.defaultTag, eq: p.eq, location: 'Field', loop: loopName, tagged: !!(ov.chainTags || p.el.tag) }));
+      row.marsh.forEach((m) => instruments.push({ tag: m.defaultTag, eq: m.eq, location: 'Marshalling', loop: loopName, tagged: !!m.el.tag }));
+      row.sisDevices.forEach((m) => instruments.push({ tag: m.defaultTag, eq: m.eq, location: 'SIS', loop: loopName, tagged: !!m.el.tag }));
+    }
+    logic.forEach((l) => instruments.push({ tag: l.tag, eq: l.eq, location: 'SIS', loop: l.sub + (l.voting !== '1oo1' ? ' ' + l.voting : ''), tagged: !!l.el.tag }));
+    for (const i of instruments) { i.description = i.eq.name || ''; i.make = make(i.eq); i.signal = defaultSignal(i.eq); }
+    const untagged = instruments.filter((i) => !i.tagged);
+    if (untagged.length) {
+      warnings.push(`${untagged.length} item${untagged.length === 1 ? ' has' : 's have'} no tag number (${untagged.map((i) => i.eq.tag).slice(0, 4).join(', ')}${untagged.length > 4 ? '…' : ''}) – enter tags in the SIL check Tag boxes.`);
+    }
+
+    return { loop, inputs, outputs, logic, rows: all, warnings, instruments };
   }
 
   // ---------------------------------------------------------------------------
@@ -206,6 +225,19 @@
       (bot
         ? text(cx, cy - 3, top, { anchor: 'middle', size: 11, weight: 700 }) + text(cx, cy + 12, bot, { anchor: 'middle', size: 10 })
         : text(cx, cy + 4, top, { anchor: 'middle', size: 10, weight: 700 }));
+  }
+
+  // ISA programmable logic / logic solver symbol: diamond inside a square
+  function logicSymbol(cx, cy, tag) {
+    const m = String(tag).match(/^([A-Za-z]+)[-\s]?(.*)$/);
+    const top = m && m[2] ? m[1] : tag;
+    const bot = m && m[2] ? m[2] : '';
+    return `<rect x="${cx - 26}" y="${cy - 26}" width="52" height="52" fill="#fff" stroke="#111" stroke-width="1.4"/>` +
+      `<path d="M${cx} ${cy - 26} L${cx + 26} ${cy} L${cx} ${cy + 26} L${cx - 26} ${cy} Z" fill="none" stroke="#111" stroke-width="1"/>` +
+      `<line x1="${cx - 26}" y1="${cy}" x2="${cx + 26}" y2="${cy}" stroke="#111" stroke-width="1"/>` +
+      (bot
+        ? text(cx, cy - 4, top, { anchor: 'middle', size: 10, weight: 700 }) + text(cx, cy + 12, bot, { anchor: 'middle', size: 9.5 })
+        : text(cx, cy + 4, top, { anchor: 'middle', size: 9, weight: 700 }));
   }
 
   // Solenoid valve symbol (box with S) for discrete/24 V outputs
@@ -283,9 +315,12 @@
     if (inputs.length) sections.push({ title: 'INPUTS', rows: inputs });
     if (outputs.length) sections.push({ title: 'OUTPUTS', rows: outputs });
     const nRows = inputs.length + outputs.length;
-    const bodyH = Math.max(1, nRows) * ROW_H + sections.length * 22 + 20;
+    const bodyH = Math.max(Math.max(1, nRows) * ROW_H + sections.length * 22 + 20, Math.min(logic.length, 8) * 62 + 80);
     const TITLE_H = 112;
-    const H = HEAD + bodyH + TITLE_H;
+    const instruments = model.instruments || [];
+    const SCHED_ROW = 16;
+    const SCHED_H = instruments.length ? 34 + Math.ceil(instruments.length / 2) * SCHED_ROW + 8 : 0;
+    const H = HEAD + bodyH + SCHED_H + TITLE_H;
     let s = '';
 
     // Frame and column headings
@@ -310,16 +345,20 @@
     const lh = bodyH - 36;
     s += `<rect x="${lx}" y="${ly}" width="${lw}" height="${lh}" fill="#f7f7f7" stroke="#111" stroke-width="1.4"/>`;
     s += text(lx + 10, ly + 18, 'LOGIC SOLVER', { size: 11, weight: 700 });
-    let iy = ly + 38;
-    if (!logic.length) s += text(lx + 10, iy, 'No logic solver equipment selected', { size: 10, fill: '#666' });
-    for (const item of logic.slice(0, 8)) {
-      s += text(lx + 10, iy, item.tag + (item.tag !== item.eq.tag ? '  (' + item.eq.tag + ')' : ''), { size: 10.5, weight: 700 });
-      s += text(lx + 10, iy + 13, (item.eq.name || '').slice(0, 52), { size: 9, fill: '#333' });
+    let iy = ly + 34;
+    if (!logic.length) s += text(lx + 10, iy + 10, 'No logic solver equipment selected', { size: 10, fill: '#666' });
+    const maxUnits = Math.max(1, Math.floor((lh - 40) / 62));
+    logic.slice(0, maxUnits).forEach((item, i) => {
+      const cy = iy + 30;
+      if (i) s += `<line x1="${lx + 37}" y1="${iy - 6}" x2="${lx + 37}" y2="${iy + 4}" stroke="#111" stroke-width="1"/>`;
+      s += logicSymbol(lx + 37, cy, item.tag);
+      s += text(lx + 74, cy - 12, item.tag, { size: 11, weight: 700 });
+      s += text(lx + 74, cy + 1, (item.eq.name || '').slice(0, 46), { size: 9, fill: '#333' });
       const io = [item.eq.terminals && 'In: ' + item.eq.terminals, item.eq.terminalsOut && 'Out: ' + item.eq.terminalsOut].filter(Boolean).join('   ');
-      if (io) s += text(lx + 10, iy + 25, io.slice(0, 60), { size: 8.5, fill: '#555' });
-      iy += 42;
-    }
-    if (logic.length > 8) s += text(lx + 10, iy, `+ ${logic.length - 8} more`, { size: 9, fill: '#666' });
+      if (io) s += text(lx + 74, cy + 14, io.slice(0, 52), { size: 8.5, fill: '#555' });
+      iy += 62;
+    });
+    if (logic.length > maxUnits) s += text(lx + 10, ly + lh - 8, `+ ${logic.length - maxUnits} more – see instrument schedule`, { size: 9, fill: '#666' });
 
     // Rows
     let y = HEAD + 20;
@@ -389,6 +428,26 @@
       s += text(COL.field[0] + 10, HEAD + bodyH - 10 - i * 14, '⚠ ' + w, { size: 10, weight: 700, fill: '#b3261e' });
     });
     if (!nRows) s += text(COL.field[1] / 2, HEAD + 60, 'Add sensors and final elements to the SIL check to draw the loop.', { anchor: 'middle', size: 13, fill: '#666' });
+
+    // Instrument schedule (two columns of entries)
+    if (SCHED_H) {
+      const sy = HEAD + bodyH;
+      s += `<line x1="0" y1="${sy}" x2="${W}" y2="${sy}" stroke="#111" stroke-width="1.5"/>`;
+      s += text(10, sy + 16, 'INSTRUMENT SCHEDULE', { size: 10, weight: 700 });
+      const half = Math.ceil(instruments.length / 2);
+      const colX = [0, W / 2];
+      const cols = [[0, 'Tag'], [120, 'Description'], [470, 'Manufacturer / model'], [700, 'Location']];
+      colX.forEach((cx) => cols.forEach(([dx, h]) => { s += text(cx + 10 + dx, sy + 30, h, { size: 8.5, fill: '#555', weight: 700 }); }));
+      s += `<line x1="${W / 2}" y1="${sy + 20}" x2="${W / 2}" y2="${sy + SCHED_H - 4}" stroke="#bbb" stroke-width="0.8"/>`;
+      instruments.forEach((it, i) => {
+        const cx = colX[i < half ? 0 : 1];
+        const ry = sy + 46 + (i % half) * SCHED_ROW;
+        s += text(cx + 10, ry, it.tag + (it.tagged ? '' : ' ?'), { size: 10, weight: 700, fill: it.tagged ? '#111' : '#b3261e' });
+        s += text(cx + 130, ry, it.description.slice(0, 54), { size: 9 });
+        s += text(cx + 480, ry, it.make.slice(0, 34), { size: 9, fill: '#333' });
+        s += text(cx + 710, ry, it.location, { size: 9, fill: '#333' });
+      });
+    }
 
     // Title block
     const ty = H - TITLE_H;
