@@ -6,7 +6,8 @@ A browser-based SIL verification tool for safety instrumented functions (SIFs), 
 - **SIL checks** – build a SIF from subsystems (sensors, logic solver, final elements, or your own), set voting (1oo1, 1oo2, 2oo2, 1oo3, 2oo3, 3oo3), proof test interval, MTTR, β / βD and mission time, then pull equipment from the library into each channel.
 - **Results** – each equipment item's % contribution to the total, PFDavg / RRF (low demand) or PFH (high demand), SIL from probability, architectural constraints (IEC 61511-1 Table 6 or IEC 61508-2 Route 1H) and systematic capability; achieved SIL is the lowest of the three. Contribution per subsystem and warnings.
 - **Files** – save and open `.silcheck` files. Each file carries a copy of the equipment data it uses, so results never change silently when the library is edited; the app flags any equipment whose library data has changed and lets you update it.
-- **Report** – printable verification report (use *Save as PDF* in the print dialog).
+- **Loop drawing** – an ISA-5.4 style loop diagram (Field / Junction box / Marshalling / SIS) drawn from the SIL check's equipment, with an editable wiring schedule: tags, cables, cores and terminals at each point. Defaults come from each equipment item's terminal data and automatic numbering; anything you type overrides them and is saved in the `.silcheck` file. Print on A3 landscape or download as SVG.
+- **Report** – printable verification report including the loop drawing (use *Save as PDF* in the print dialog).
 
 No install or server is needed.
 
@@ -61,6 +62,7 @@ npm test           # calculation engine tests (Node 18+)
 ```
 
 - `js/calc.js` – calculation engine (no DOM; runs in Node and the browser)
+- `js/loop.js` – loop model and SVG loop drawing
 - `js/storage.js` – library storage, file format, import/export
 - `js/app.js` – user interface
 - `examples/` – example SIL check, library and CSV template

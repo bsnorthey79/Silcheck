@@ -185,3 +185,20 @@ dialog.confirm p { margin: 0 0 8px; font-size: 14px; }
 .share-val { font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 .bar.mini { height: 5px; margin-top: 3px; }
 .el-table td:not(:first-child) { white-space: nowrap; }
+
+/* loop drawing */
+.loop-head { margin: 12px 0; }
+.drawing-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.drawing-wrap svg { display: block; width: 100%; min-width: 1100px; height: auto; }
+.wiring-table input { min-width: 90px; padding: 5px 6px; font-size: 13px; }
+.wiring-table input::placeholder { color: #9aa3b2; }
+.wiring-table input.edited { background: #fffbe8; border-color: #e3c35a; }
+.wiring-table tr.group td { background: #f0f2f5; font-weight: 600; font-size: 12px; }
+.loop-ref { white-space: nowrap; font-size: 12px; }
+@media print {
+  .report .drawing-page { break-before: page; page: drawing; }
+  .report .drawing-page svg { width: 100%; height: auto; }
+  body.print-drawing .report > :not(.drawing-page) { display: none; }
+  body.print-drawing .report .drawing-page { break-before: auto; }
+  @page drawing { size: A3 landscape; margin: 10mm; }
+}

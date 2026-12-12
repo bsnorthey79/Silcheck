@@ -15,6 +15,7 @@
     'id', 'tag', 'name', 'category', 'manufacturer', 'model',
     'lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD',
     'elementType', 'systematicCapability', 'archSilCert', 'sff', 'ptc', 'source', 'notes',
+    'signal', 'terminals', 'terminalsOut',
   ];
   // Fields that affect the calculation - used to detect library changes
   const CALC_FIELDS = [
@@ -53,13 +54,13 @@
   // Example records so a new user has something to try. Clearly marked -
   // these are NOT real certificate values.
   const EXAMPLE_LIBRARY = [
-    { id: 'ex-pt', tag: 'EX-PT', name: 'EXAMPLE pressure transmitter (generic data)', category: 'sensor', manufacturer: 'Generic', model: '', lambdaDU: 40, lambdaDD: 300, lambdaSU: 0, lambdaSD: 120, elementType: 'B', systematicCapability: 2, ptc: 90, source: 'Example only – replace with certificate data' },
-    { id: 'ex-lt', tag: 'EX-LT', name: 'EXAMPLE radar level transmitter (generic data)', category: 'sensor', manufacturer: 'Generic', model: '', lambdaDU: 70, lambdaDD: 450, lambdaSU: 0, lambdaSD: 180, elementType: 'B', systematicCapability: 2, ptc: 85, source: 'Example only – replace with certificate data' },
-    { id: 'ex-ls', tag: 'EX-LS', name: 'EXAMPLE IEC 61508 certified safety PLC (per channel I/O + CPU)', category: 'logic', manufacturer: 'Generic', model: '', lambdaDU: 2, lambdaDD: 900, lambdaSU: 0, lambdaSD: 600, elementType: 'B', systematicCapability: 3, ptc: 100, source: 'Example only – replace with certificate data' },
-    { id: 'ex-ib', tag: 'EX-IB', name: 'EXAMPLE isolating barrier', category: 'other', manufacturer: 'Generic', model: '', lambdaDU: 15, lambdaDD: 0, lambdaSU: 0, lambdaSD: 150, elementType: 'A', systematicCapability: 3, ptc: 100, source: 'Example only – replace with certificate data' },
-    { id: 'ex-sov', tag: 'EX-SOV', name: 'EXAMPLE solenoid valve, de-energise to trip', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 150, lambdaDD: 0, lambdaSU: 0, lambdaSD: 300, elementType: 'A', systematicCapability: 3, ptc: 95, source: 'Example only – replace with certificate data' },
-    { id: 'ex-act', tag: 'EX-ACT', name: 'EXAMPLE spring-return actuator', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 200, lambdaDD: 0, lambdaSU: 0, lambdaSD: 250, elementType: 'A', systematicCapability: 3, ptc: 90, source: 'Example only – replace with certificate data' },
-    { id: 'ex-bv', tag: 'EX-BV', name: 'EXAMPLE ball valve, full stroke tested', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 600, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 80, source: 'Example only – replace with certificate data' },
+    { id: 'ex-pt', tag: 'EX-PT', name: 'EXAMPLE pressure transmitter (generic data)', category: 'sensor', manufacturer: 'Generic', model: '', lambdaDU: 40, lambdaDD: 300, lambdaSU: 0, lambdaSD: 120, elementType: 'B', systematicCapability: 2, ptc: 90, source: 'Example only – replace with certificate data', signal: '4-20 mA', terminals: '+ / −' },
+    { id: 'ex-lt', tag: 'EX-LT', name: 'EXAMPLE radar level transmitter (generic data)', category: 'sensor', manufacturer: 'Generic', model: '', lambdaDU: 70, lambdaDD: 450, lambdaSU: 0, lambdaSD: 180, elementType: 'B', systematicCapability: 2, ptc: 85, source: 'Example only – replace with certificate data', signal: '4-20 mA', terminals: '+ / −' },
+    { id: 'ex-ls', tag: 'EX-LS', name: 'EXAMPLE IEC 61508 certified safety PLC (per channel I/O + CPU)', category: 'logic', manufacturer: 'Generic', model: '', lambdaDU: 2, lambdaDD: 900, lambdaSU: 0, lambdaSD: 600, elementType: 'B', systematicCapability: 3, ptc: 100, source: 'Example only – replace with certificate data', signal: 'Logic', terminals: 'AI+ / AI−', terminalsOut: 'DO1+ / DO1− / DO2+ / DO2−' },
+    { id: 'ex-ib', tag: 'EX-IB', name: 'EXAMPLE isolating barrier', category: 'other', manufacturer: 'Generic', model: '', lambdaDU: 15, lambdaDD: 0, lambdaSU: 0, lambdaSD: 150, elementType: 'A', systematicCapability: 3, ptc: 100, source: 'Example only – replace with certificate data', signal: '4-20 mA', terminals: '1 / 2', terminalsOut: '3 / 4' },
+    { id: 'ex-sov', tag: 'EX-SOV', name: 'EXAMPLE solenoid valve, de-energise to trip', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 150, lambdaDD: 0, lambdaSU: 0, lambdaSD: 300, elementType: 'A', systematicCapability: 3, ptc: 95, source: 'Example only – replace with certificate data', signal: '24 V DC', terminals: '1 / 2' },
+    { id: 'ex-act', tag: 'EX-ACT', name: 'EXAMPLE spring-return actuator', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 200, lambdaDD: 0, lambdaSU: 0, lambdaSD: 250, elementType: 'A', systematicCapability: 3, ptc: 90, source: 'Example only – replace with certificate data', signal: 'Pneumatic' },
+    { id: 'ex-bv', tag: 'EX-BV', name: 'EXAMPLE ball valve, full stroke tested', category: 'final', manufacturer: 'Generic', model: '', lambdaDU: 600, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 80, source: 'Example only – replace with certificate data', signal: 'Mechanical' },
   ].map(normaliseEquipment);
 
   // Manufacturer data built into the app. Added to every user's library once
@@ -67,15 +68,15 @@
   const STA_SOURCE = 'exida certificate MII 1103026 C001 Rev 4.0 (31 Dec 2024); safety manual 225-748-01Q';
   const STA_NOTES = 'Logic solver / trip amplifier, mA or V input. Certificate: SIL 2 at HFT 0, SIL 3 at HFT 1 (Route 1H). Proof test coverage not on certificate – set from the safety manual proof test procedure.';
   const BUILTIN_LIBRARY = [
-    { id: 'moore-sta-hlprg-relay', tag: 'STA-HLPRG-RLY', name: 'Moore Industries STA safety trip alarm, HLPRG, relay output', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U [DIN]', lambdaDU: 90.8, lambdaDD: 571.9, lambdaSU: 648.3, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES },
-    { id: 'moore-sta-hlprg-ao', tag: 'STA-HLPRG-AO', name: 'Moore Industries STA safety trip alarm, HLPRG, analog output (-AO)', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U/-AO [DIN]', lambdaDU: 92.7, lambdaDD: 578.9, lambdaSU: 653.6, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES },
-    { id: 'pilz-777587', tag: 'PZE-X4.1P', name: 'Pilz PZE X4.1P contact expansion module, 24 V DC, 4 N/O safety contacts', category: 'other', manufacturer: 'Pilz', model: 'PZE X4.1P 24VDC 4n/o (777587)', lambdaDU: 2.31, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'B', systematicCapability: 3, archSilCert: 3, ptc: 100,
+    { id: 'moore-sta-hlprg-relay', tag: 'STA-HLPRG-RLY', name: 'Moore Industries STA safety trip alarm, HLPRG, relay output', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U [DIN]', lambdaDU: 90.8, lambdaDD: 571.9, lambdaSU: 648.3, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES, signal: 'Logic', terminals: 'TX / +I', terminalsOut: 'CM1-NO1 / CM2-NO2' },
+    { id: 'moore-sta-hlprg-ao', tag: 'STA-HLPRG-AO', name: 'Moore Industries STA safety trip alarm, HLPRG, analog output (-AO)', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U/-AO [DIN]', lambdaDU: 92.7, lambdaDD: 578.9, lambdaSU: 653.6, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES, signal: 'Logic', terminals: 'TX / +I', terminalsOut: '+Io / −Io' },
+    { id: 'pilz-777587', tag: 'PZE-X4.1P', name: 'Pilz PZE X4.1P contact expansion module, 24 V DC, 4 N/O safety contacts', category: 'other', manufacturer: 'Pilz', model: 'PZE X4.1P 24VDC 4n/o (777587)', lambdaDU: 2.31, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'B', systematicCapability: 3, archSilCert: 3, ptc: 100, signal: 'Relay contact', terminals: 'K1 / K2 / U', terminalsOut: '13-14 / 23-24 / 33-34 / 43-44',
       source: 'Pilz operating manual PZE X4.1P 1003203-EN-09: PL e, Cat. 4, SIL CL 3, PFHd 2.31E-09/h, IEC 61511 SIL 3, PFD 2.03E-06, TM 20 years',
       notes: 'Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit.' },
-    { id: 'foxboro-idp10s-hart', tag: 'IDP10S', name: 'Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (SIL 2)', category: 'sensor', manufacturer: 'Schneider Electric (Foxboro)', model: 'IDP10S, HART electronics', lambdaDU: 62, lambdaDD: 996, lambdaSU: 1340, lambdaSD: 0, elementType: 'B', systematicCapability: 3, ptc: 100,
+    { id: 'foxboro-idp10s-hart', tag: 'IDP10S', name: 'Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (SIL 2)', category: 'sensor', manufacturer: 'Schneider Electric (Foxboro)', model: 'IDP10S, HART electronics', lambdaDU: 62, lambdaDD: 996, lambdaSU: 1340, lambdaSD: 0, elementType: 'B', systematicCapability: 3, ptc: 100, signal: '4-20 mA', terminals: '+ / −',
       source: 'Schneider product specification PSS 2A-1S10 A (revision with SFF 97.42%): λ 2400, λS 1340, λDD 996, λDU 62 FIT; TÜV SIL 2 (HFT 0), SIL 3 (1oo2), SC 3',
       notes: 'λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Spec sheet quotes PFDavg 2.7E-4 for 1-year test, proof test interval up to 5 years for SIL 2. HART version only. An earlier PSS 2A-1S10 A (Jan 2020) gave λ 1113, λS 698, λDD 356, λDU 58 FIT (SFF 94.76%) – check which applies to your units. Proof test coverage not on spec sheet – set from the safety manual.' },
-    { id: 'norbro-40r-sr', tag: 'NORBRO-40R-SR', name: 'Flowserve Norbro 40R rack & pinion actuator, spring return, de-energise to trip', category: 'final', manufacturer: 'Flowserve (Norbro)', model: '40R Series spring return, sizes 05–42', lambdaDU: 372, lambdaDD: 0, lambdaSU: 305, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 100,
+    { id: 'norbro-40r-sr', tag: 'NORBRO-40R-SR', name: 'Flowserve Norbro 40R rack & pinion actuator, spring return, de-energise to trip', category: 'final', manufacturer: 'Flowserve (Norbro)', model: '40R Series spring return, sizes 05–42', lambdaDU: 372, lambdaDD: 0, lambdaSU: 305, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 100, signal: 'Pneumatic',
       source: 'exida certificate FLO 1303024 C007 Rev 4.0 (27 Aug 2025); assessment report FLO 13/03-0024 R007 V3R3; safety manual FLOSILNOR334040R Rev 2',
       notes: 'Actuator only – add the valve, solenoid and any other final element parts separately. Type A, Route 2H device: use IEC 61511 Table 6 (HFT) for architectural constraints; Route 1H would limit it on SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.' },
   ].map(normaliseEquipment);
@@ -85,6 +86,14 @@
     let seen = [];
     try { seen = JSON.parse(localStorage.getItem(BUILTIN_SEEN_KEY) || '[]'); } catch (e) { /* ignore */ }
     let changed = false;
+    // Fill in wiring data added in later versions (never overwrites user values)
+    for (const e of list) {
+      const src = BUILTIN_LIBRARY.find((b) => b.id === e.id) || EXAMPLE_LIBRARY.find((b) => b.id === e.id);
+      if (!src) continue;
+      for (const f of ['signal', 'terminals', 'terminalsOut']) {
+        if (!e[f] && src[f]) { e[f] = src[f]; changed = true; }
+      }
+    }
     for (const b of BUILTIN_LIBRARY) {
       if (seen.includes(b.id)) continue;
       if (!list.some((e) => e.id === b.id)) list.push({ ...b });
@@ -222,6 +231,8 @@
       ],
       // Snapshot of every equipment record used, so the file is self-contained
       equipment: {},
+      // Loop drawing: header fields and per-row wiring overrides
+      loop: { drawingNo: '', revision: '', jbTag: 'JB-01', marshTag: 'MC-01', sisTag: 'SIS-01', rows: {} },
     };
   }
 
@@ -269,6 +280,7 @@
         elements: (s.elements || []).map((e) => ({ id: e.id || uid('el'), equipmentId: e.equipmentId, qty: e.qty || 1 })),
       })),
       equipment: {},
+      loop: { ...base.loop, ...(data.loop || {}), rows: { ...((data.loop || {}).rows || {}) } },
     };
     for (const [id, e] of Object.entries(data.equipment || {})) check.equipment[id] = normaliseEquipment({ ...e, id });
     return check;

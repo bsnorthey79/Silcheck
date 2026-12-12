@@ -18,6 +18,7 @@
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="check" role="tab">SIL check</button>
+      <button class="tab" data-tab="loop" role="tab">Loop drawing</button>
       <button class="tab" data-tab="library" role="tab">Equipment library</button>
     </nav>
     <div class="file-actions">
@@ -78,6 +79,43 @@
         </div>
 
         <aside class="check-results" id="results"></aside>
+      </div>
+    </section>
+
+    <!-- ======================= LOOP DRAWING ======================= -->
+    <section id="tab-loop" class="tab-panel">
+      <div class="card">
+        <div class="lib-toolbar">
+          <h2>Loop drawing</h2>
+          <span class="spacer"></span>
+          <button data-action="loop-svg">Download SVG</button>
+          <button data-action="loop-print" class="primary">Print drawing</button>
+        </div>
+        <div class="grid g5 loop-head">
+          <label>Drawing no.<input data-bind="loop.drawingNo" placeholder="e.g. LD-SIF-101"></label>
+          <label>Drawing rev.<input data-bind="loop.revision" placeholder="same as SIL check"></label>
+          <label>Junction box<input data-bind="loop.jbTag"></label>
+          <label>Marshalling cabinet<input data-bind="loop.marshTag"></label>
+          <label>SIS cabinet<input data-bind="loop.sisTag"></label>
+        </div>
+        <div class="drawing-wrap" id="loopDrawing"></div>
+      </div>
+      <div class="card">
+        <div class="lib-toolbar">
+          <h2>Wiring schedule</h2>
+          <span class="spacer"></span>
+          <button data-action="loop-reset">Reset all to defaults</button>
+        </div>
+        <p class="hint">Grey values are defaults from the equipment terminal data and automatic numbering. Type over any value to change it; clear the box to go back to the default. Separate wires with “/”.</p>
+        <div class="table-wrap">
+          <table class="wiring-table">
+            <thead><tr>
+              <th>Loop</th><th>Tag</th><th>Actuator / valve tags</th><th>Device terminals</th><th>Field cable</th><th>Cores</th>
+              <th>JB terminals</th><th>Multicore</th><th>Cores</th><th>Marshalling terminals</th><th>SIS terminals</th>
+            </tr></thead>
+            <tbody id="wiringBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -158,6 +196,16 @@
         <label>SFF % (blank = calculate)<input name="sff" type="number" step="any" min="0" max="100"></label>
         <label>Proof test coverage %<input name="ptc" type="number" step="any" min="0" max="100" value="100"></label>
       </div>
+      <h3>Wiring (for loop drawings)</h3>
+      <div class="grid g3">
+        <label>Signal type<select name="signal">
+          <option value="">Default for category</option>
+          <option>4-20 mA</option><option>mA / V</option><option>Discrete</option><option>24 V DC</option>
+          <option>Relay contact</option><option>Logic</option><option>Pneumatic</option><option>Mechanical</option><option>Other</option>
+        </select></label>
+        <label>Terminals (field / input side)<input name="terminals" placeholder="e.g. + / −  or  TX / +I"></label>
+        <label>Output terminals (logic / interface)<input name="terminalsOut" placeholder="e.g. 13-14 / 23-24"></label>
+      </div>
       <div class="grid g2">
         <label>Data source / certificate ref.<textarea name="source" rows="3" placeholder="e.g. exida FMEDA ABC 12/03-045 R001"></textarea></label>
         <label>Notes<textarea name="notes" rows="3"></textarea></label>
@@ -185,6 +233,7 @@
 
   <script src="js/calc.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/loop.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

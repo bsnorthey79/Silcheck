@@ -1,0 +1,51 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../js/loop.js');
+
+const eq = (o) => ({ systematicCapability: 3, ptc: 100, ...o });
+function check(loopRows = {}) {
+  return {
+    sif: { tag: 'SIF-1' },
+    loop: { jbTag: 'JB-01', rows: loopRows },
+    equipment: {
+      pt: eq({ id: 'pt', tag: 'PT', category: 'sensor', terminals: '+ / −' }),
+      ls: eq({ id: 'ls', tag: 'LS', category: 'logic', terminals: 'TX / +I', terminalsOut: 'A-B / C-D' }),
+      sov: eq({ id: 'sov', tag: 'SOV', category: 'final', signal: '24 V DC', terminals: '1 / 2' }),
+      act: eq({ id: 'act', tag: 'ACT', category: 'final', signal: 'Pneumatic' }),
+    },
+    subsystems: [
+      { id: 's', name: 'Sensors', role: 'sensor', architecture: '1oo2', elements: [{ id: 'e1', equipmentId: 'pt', qty: 1 }] },
+      { id: 'l', name: 'Logic', role: 'logic', architecture: '1oo1', elements: [{ id: 'e2', equipmentId: 'ls', qty: 1 }] },
+      { id: 'f', name: 'Final', role: 'final', architecture: '1oo2', elements: [{ id: 'e3', equipmentId: 'sov', qty: 1 }, { id: 'e4', equipmentId: 'act', qty: 1 }] },
+    ],
+  };
+}
+
+test('one wiring row per channel of each electrical field device', () => {
+  const m = L.buildModel(check());
+  assert.equal(m.inputs.length, 2);
+  assert.equal(m.outputs.length, 2);
+  assert.equal(m.logic.length, 1);
+  assert.deepEqual(m.inputs.map((r) => r.values.tag), ['PTA', 'PTB']);
+  assert.equal(m.outputs[0].passive.length, 1); // actuator drawn, not wired
+});
+
+test('automatic terminal numbering and logic output allocation', () => {
+  const m = L.buildModel(check());
+  assert.deepEqual(m.rows.map((r) => r.values.jbTerms), ['1 / 2', '3 / 4', '5 / 6', '7 / 8']);
+  assert.deepEqual(m.outputs.map((r) => r.values.sisTerms), ['A-B', 'C-D']);
+  assert.equal(m.inputs[0].values.sisTerms, 'TX / +I');
+});
+
+test('user overrides win and defaults follow edited tags', () => {
+  const m = L.buildModel(check({ 's|0|e1|0': { tag: 'PT-101A', jbTerms: '21 / 22' } }));
+  assert.equal(m.inputs[0].values.tag, 'PT-101A');
+  assert.equal(m.inputs[0].values.fieldCable, 'C-PT-101A');
+  assert.equal(m.inputs[0].values.jbTerms, '21 / 22');
+});
+
+test('renders an SVG with every tag', () => {
+  const svg = L.render(L.buildModel(check()), check());
+  assert.match(svg, /^<svg/);
+  for (const t of ['PTA', 'PTB', 'SOVA', 'SOVB', 'LS', 'ACTA']) assert.ok(svg.includes(t), t);
+});
