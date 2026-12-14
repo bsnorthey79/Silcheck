@@ -286,12 +286,12 @@
     const check = {
       format: FILE_FORMAT,
       version: FILE_VERSION,
-      sif: { ...base.sif, ...(data.sif || {}) },
+      sif: { ...base.sif, ...(data.sif || {}), archMethod: 'element' },
       subsystems: (data.subsystems || []).map((s) => ({
         ...newSubsystem(s.name || 'Subsystem', s.role || 'other'),
         ...s,
         id: s.id || uid('ss'),
-        elements: (s.elements || []).map((e) => ({ id: e.id || uid('el'), equipmentId: e.equipmentId, qty: e.qty || 1, tag: e.tag || '' })),
+        elements: (s.elements || []).map((e) => ({ id: e.id || uid('el'), equipmentId: e.equipmentId, qty: e.qty || 1, tag: e.tag || '', route: ['1H', '2H'].includes(e.route) ? e.route : '' })),
       })),
       equipment: {},
       loop: { ...base.loop, ...(data.loop || {}), rows: { ...((data.loop || {}).rows || {}) } },

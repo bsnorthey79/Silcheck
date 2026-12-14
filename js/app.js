@@ -103,10 +103,11 @@
     const ch = state.check;
     return {
       ...ch.sif,
+      archMethod: 'element', // architectural constraints are assessed per element
       subsystems: ch.subsystems.map((s) => ({
         ...s,
         elements: s.elements
-          .map((e) => ({ rowId: e.id, userTag: e.tag || '', qty: e.qty, equipment: ch.equipment[e.equipmentId] }))
+          .map((e) => ({ rowId: e.id, userTag: e.tag || '', route: e.route || '', qty: e.qty, equipment: ch.equipment[e.equipmentId] }))
           .filter((e) => e.equipment),
       })),
     };
@@ -180,7 +181,8 @@
             <td class="num">${snap ? esc(snap.lambdaDU) : ''}</td>
             <td class="num">${snap ? esc(snap.lambdaDD) : ''}</td>
             <td class="num">${snap ? pct(C.equipmentSff(snap)) : ''}</td>
-            <td>${snap ? (snap.route ? esc(snap.route) : '<span class="muted">–</span>') : ''}</td>
+            <td>${snap ? routeSelect(si, ei, el, snap) : ''}</td>
+            <td class="el-arch" data-el-arch="${esc(el.id)}"></td>
             <td>${snap ? (snap.systematicCapability ? 'SC ' + snap.systematicCapability : '–') : ''}</td>
             <td class="num">${snap ? esc(snap.ptc) + '%' : ''}</td>
             <td><input type="number" min="1" step="1" class="qty" data-sub="${si}" data-el="${ei}" data-field="qty" value="${esc(el.qty)}"></td>
@@ -210,8 +212,8 @@
         <div class="channel-label">Equipment in each channel (in series)</div>
         <div class="table-wrap">
           <table class="el-table">
-            <thead><tr><th>Tag</th><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th>Route</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th class="el-share-h">Contribution</th><th></th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="11" class="empty">No equipment yet.</td></tr>'}</tbody>
+            <thead><tr><th>Tag</th><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th title="Architectural constraint route (IEC 61508-2)">Route</th><th title="SIL limit from architectural constraints for this item at this voting">Arch.</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th class="el-share-h">Contribution</th><th></th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="12" class="empty">No equipment yet.</td></tr>'}</tbody>
           </table>
         </div>
         <button data-action="add-el" data-sub="${si}">+ Add equipment</button>
@@ -247,7 +249,7 @@
         </div>
         <table class="sil-table">
           ${silRow(`From ${label}`, r.probSil)}
-          ${silRow('Architectural constraints', r.archSil, archLabel(r.archMethod))}
+          ${silRow('Architectural constraints', r.archSil, 'Lowest element limit – Route 1H / 2H per item')}
           ${silRow('Systematic capability', r.scSil)}
         </table>
         <h3>Contribution by subsystem</h3>
@@ -276,6 +278,14 @@
     for (const cell of $$('[data-el-share]')) cell.innerHTML = '';
     for (const s of r.subsystems) {
       for (const e of s.elements) {
+        const ac = $(`[data-el-arch="${e.rowId}"]`);
+        if (ac) {
+          ac.textContent = silText(e.archLimit);
+          ac.title = e.route === '1H'
+            ? `Route 1H: SFF ${pct(e.sff)}, HFT ${s.hft}`
+            : `Route 2H: HFT ${s.hft}${e.archLimit > (r.mode === 'low' ? [2, 3, 4][Math.min(s.hft, 2)] : [1, 3, 4][Math.min(s.hft, 2)]) ? ' (certified single-unit SIL applied)' : ''}`;
+          ac.classList.toggle('bad', r.targetSil > 0 && e.archLimit < r.targetSil);
+        }
         const cell = $(`[data-el-share="${e.rowId}"]`);
         if (!cell) continue;
         cell.innerHTML = `<div class="share-val">${pct(e.share)}</div><div class="bar mini"><span style="width:${(e.share * 100).toFixed(1)}%"></span></div>`;
@@ -478,8 +488,13 @@
     }
   }
 
-  function archLabel(m) {
-    return m === 'route1h' ? 'IEC 61508-2 Route 1H for all' : m === '61511' ? 'IEC 61511-1:2016 Table 6 for all' : 'Per element: Route 1H (SFF) or Route 2H (HFT) as certified';
+  // Route selector on a SIL check row: defaults to the equipment's certified route
+  function routeSelect(si, ei, el, snap) {
+    const cert = snap.route || '';
+    const val = el.route || cert;
+    const opt = (v, label) => `<option value="${v}"${v === val ? ' selected' : ''}>${label}${v && v === cert ? ' ✓' : ''}</option>`;
+    return `<select class="route-sel${el.route && el.route !== cert ? ' changed' : ''}" data-sub="${si}" data-el="${ei}" data-field="route" title="${cert ? 'Certified route: ' + cert : 'No route stated for this equipment'}">
+      ${cert ? '' : opt('', '–')}${opt('1H', '1H')}${opt('2H', '2H')}</select>`;
   }
 
   function fileBase() {
@@ -557,12 +572,12 @@ h3{font-size:10.5pt;margin:10pt 0 4pt}table{border-collapse:collapse;width:100%}
         const er = res.elements.find((x) => x.rowId === el.id);
         return `<tr><td>${esc(el.tag || e.tag)}${el.tag ? `<div class="sub">${esc(e.tag)}</div>` : ''}</td><td>${esc(e.name)}<div class="sub">${esc([e.manufacturer, e.model].filter(Boolean).join(' '))}${e.source ? ' · ' + esc(e.source) : ''}</div></td>
           <td class="num">${el.qty}</td><td class="num">${e.lambdaDU}</td><td class="num">${e.lambdaDD}</td><td class="num">${e.lambdaSU}</td><td class="num">${e.lambdaSD}</td>
-          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${e.route ? ' · Route ' + e.route : ''}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td><td class="num">${er ? pct(er.share) : '–'}</td></tr>`;
+          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${er ? ' · Route ' + er.route + ' → ' + silText(er.archLimit) : ''}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td><td class="num">${er ? pct(er.share) : '–'}</td></tr>`;
       }).join('');
       return `
         <h3>${esc(ss.name)} – ${ss.architecture}</h3>
         <p class="params">Proof test interval ${ss.proofTestMonths} months · MTTR ${ss.mttrHours} h · β ${ss.beta}% · β<sub>D</sub> ${ss.betaD}% · mission time ${ss.missionYears} years · HFT ${res.hft}</p>
-        <table class="rep-table"><thead><tr><th>Tag</th><th>Description</th><th>Qty</th><th>λDU</th><th>λDD</th><th>λSU</th><th>λSD</th><th>SFF</th><th>Type</th><th>SC</th><th>PTC</th><th>% of ${label}</th></tr></thead>
+        <table class="rep-table"><thead><tr><th>Tag</th><th>Description</th><th>Qty</th><th>λDU</th><th>λDD</th><th>λSU</th><th>λSD</th><th>SFF</th><th>Type · route → arch.</th><th>SC</th><th>PTC</th><th>% of ${label}</th></tr></thead>
         <tbody>${rows || '<tr><td colspan="12">No equipment</td></tr>'}</tbody></table>
         <p class="params"><b>${label} ${sci(res.value)}</b> (${pct(res.share)} of total) · architectural limit ${silText(res.archSil)} · systematic capability ${silText(res.scSil)}</p>`;
     }).join('');
@@ -574,7 +589,7 @@ h3{font-size:10.5pt;margin:10pt 0 4pt}table{border-collapse:collapse;width:100%}
         ${field('SIF tag', s.tag)}${field('Description', s.description)}${field('Hazard / scenario', s.hazard)}
         ${field('Prepared by', s.preparedBy)}${field('Checked by', s.checkedBy)}
         ${field('Demand mode', low ? 'Low demand' : 'High demand / continuous')}
-        ${field('Architectural constraints', archLabel(r.archMethod))}
+        ${field('Architectural constraints', 'Assessed per element: Route 1H (IEC 61508-2 Tables 2/3, SFF + HFT) or Route 2H (HFT, as IEC 61511-1:2016 Table 6)')}
         ${field('Target SIL', 'SIL ' + r.targetSil)}${low ? field('Required RRF', s.requiredRrf) : ''}
       </table>
       <h2>Result</h2>
@@ -638,6 +653,12 @@ h3{font-size:10.5pt;margin:10pt 0 4pt}table{border-collapse:collapse;width:100%}
           return;
         }
         if (el.dataset.field === 'tag') item.tag = el.value;
+        else if (el.dataset.field === 'route') {
+          // Only store a route that differs from the certified one
+          const cert = (state.check.equipment[item.equipmentId] || {}).route || '';
+          item.route = el.value !== cert ? el.value : '';
+          el.classList.toggle('changed', !!item.route);
+        }
         else item.qty = Math.max(1, parseInt(el.value, 10) || 1);
       } else {
         const numeric = ['proofTestMonths', 'mttrHours', 'beta', 'betaD', 'missionYears'];

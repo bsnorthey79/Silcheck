@@ -204,3 +204,7 @@ dialog.confirm p { margin: 0 0 8px; font-size: 14px; }
 }
 .loop-warnings { background: var(--warn-bg); border-radius: 6px; padding: 8px 8px 8px 26px; margin: 0 0 10px; }
 .el-table .tag-input { width: 150px; min-width: 120px; font-weight: 600; text-transform: none; }
+.el-table select.route-sel { min-width: 0; width: 76px; padding: 4px; }
+.route-sel.changed { background: #fffbe8; border-color: #e3c35a; }
+.el-arch { font-weight: 600; white-space: nowrap; }
+.el-arch.bad { color: var(--fail); }

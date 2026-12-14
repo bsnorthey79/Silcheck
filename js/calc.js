@@ -280,9 +280,12 @@
       // Route per element ('element' method): Route 1H uses the SFF / type
       // tables of IEC 61508-2; Route 2H (and elements with no route stated)
       // use the HFT requirements, which match IEC 61511-1 Table 6.
-      const route = archMethod === 'route1h' ? '1H' : archMethod === '61511' ? '2H' : eq.route === '1H' ? '1H' : '2H';
+      // Route for this element in this SIF: the user's choice on the SIL check
+      // row, else the equipment's certified route
+      const stated = el.route || eq.route || '';
+      const route = archMethod === 'route1h' ? '1H' : archMethod === '61511' ? '2H' : stated === '1H' ? '1H' : '2H';
       let limit = route === '1H' ? archSilRoute1H(hft, sff, eq.elementType) : archSil61511(hft, mode);
-      if (archMethod === 'element' && !eq.route) {
+      if (archMethod === 'element' && !stated) {
         warnings.push(`${sub.name}: ${eq.tag || eq.name || 'equipment'} has no Route 1H/2H stated – HFT table (Route 2H / IEC 61511 Table 6) used.`);
       }
       // Devices with internal redundancy (e.g. dual-channel safety relays)

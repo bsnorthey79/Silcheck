@@ -165,3 +165,11 @@ test('per-element route: 1H uses SFF tables, 2H / not stated uses HFT table', ()
   // SIF default method is per element
   assert.equal(C.evaluateSif({ subsystems: [] }).archMethod, 'element');
 });
+
+test('route chosen on the SIL check row overrides the equipment route', () => {
+  const act = eq({ lambdaDU: 372, lambdaSU: 305, elementType: 'A', route: '2H' });
+  const sub = (route) => ({ name: 'S', architecture: '1oo1', elements: [{ equipment: act, route }], proofTestMonths: 12 });
+  assert.equal(C.evaluateSubsystem(sub(''), 'low', 'element').archSil, 2);
+  assert.equal(C.evaluateSubsystem(sub('1H'), 'low', 'element').archSil, 1);
+  assert.equal(C.evaluateSubsystem(sub('1H'), 'low', 'element').elements[0].route, '1H');
+});
