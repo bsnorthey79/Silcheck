@@ -56,8 +56,9 @@
               </label>
               <label>Architectural constraints
                 <select data-bind="sif.archMethod">
-                  <option value="61511">IEC 61511-1 Table 6 (HFT)</option>
-                  <option value="route1h">IEC 61508-2 Route 1H (SFF)</option>
+                  <option value="element">Per element – Route 1H / 2H as certified</option>
+                  <option value="61511">IEC 61511-1 Table 6 (HFT) for all</option>
+                  <option value="route1h">IEC 61508-2 Route 1H (SFF) for all</option>
                 </select>
               </label>
               <label>Target SIL
@@ -181,7 +182,10 @@
         <label>λSD – safe detected<input name="lambdaSD" type="number" step="any" min="0" value="0"></label>
       </div>
       <h3>Capability</h3>
-      <div class="grid g5">
+      <div class="grid g3">
+        <label>Route (IEC 61508-2)
+          <select name="route"><option value="">Not stated</option><option value="1H">Route 1H (SFF)</option><option value="2H">Route 2H (HFT)</option></select>
+        </label>
         <label>Element type
           <select name="elementType"><option value="A">Type A</option><option value="B">Type B</option></select>
         </label>

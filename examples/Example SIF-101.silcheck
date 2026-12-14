@@ -11,7 +11,7 @@
     "checkedBy": "",
     "date": "2026-12-12",
     "mode": "low",
-    "archMethod": "61511",
+    "archMethod": "element",
     "targetSil": 2,
     "requiredRrf": "",
     "notes": "EXAMPLE – all subsystems 1oo1. EX- items use generic example data; replace with certificate data."
@@ -101,20 +101,21 @@
       "category": "sensor",
       "manufacturer": "Schneider Electric (Foxboro)",
       "model": "IDP10S, HART electronics",
-      "lambdaDU": 62,
-      "lambdaDD": 996,
-      "lambdaSU": 1340,
+      "lambdaDU": 58,
+      "lambdaDD": 356,
+      "lambdaSU": 698,
       "lambdaSD": 0,
       "elementType": "B",
       "systematicCapability": 3,
       "archSilCert": "",
       "sff": "",
       "ptc": 100,
-      "source": "Schneider product specification PSS 2A-1S10 A (revision with SFF 97.42%): λ 2400, λS 1340, λDD 996, λDU 62 FIT; TÜV SIL 2 (HFT 0), SIL 3 (1oo2), SC 3",
-      "notes": "λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Spec sheet quotes PFDavg 2.7E-4 for 1-year test, proof test interval up to 5 years for SIL 2. HART version only. An earlier PSS 2A-1S10 A (Jan 2020) gave λ 1113, λS 698, λDD 356, λDU 58 FIT (SFF 94.76%) – check which applies to your units. Proof test coverage not on spec sheet – set from the safety manual.",
+      "source": "Schneider product specification PSS 2A-1S10 A (16 Jan 2020): λ 1113, λS 698, λDD 356, λDU 58 FIT, SFF 94.76%, PFDavg 2.6E-4 (1 year); TÜV SIL 2 at HFT 0, SIL 3 in 1oo2",
+      "notes": "HART (-T) version only. λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Proof test interval up to 5 years for SIL 2. Route not named on the spec sheet – SIL claim is SFF/type based, so Route 1H used. Systematic capability not stated on the spec sheet (SC 3 implied by the SIL 3 1oo2 claim) – confirm on the TÜV certificate. Proof test coverage not on spec sheet – set from the safety manual.",
       "signal": "4-20 mA",
       "terminals": "+ / −",
-      "terminalsOut": ""
+      "terminalsOut": "",
+      "route": "1H"
     },
     "moore-sta-hlprg-relay": {
       "id": "moore-sta-hlprg-relay",
@@ -136,7 +137,8 @@
       "notes": "Logic solver / trip amplifier, mA or V input. Certificate: SIL 2 at HFT 0, SIL 3 at HFT 1 (Route 1H). Proof test coverage not on certificate – set from the safety manual proof test procedure.",
       "signal": "Logic",
       "terminals": "TX / +I",
-      "terminalsOut": "CM1-NO1 / CM2-NO2"
+      "terminalsOut": "CM1-NO1 / CM2-NO2",
+      "route": "1H"
     },
     "pilz-777587": {
       "id": "pilz-777587",
@@ -158,7 +160,8 @@
       "notes": "Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit.",
       "signal": "Relay contact",
       "terminals": "K1 / K2 / U",
-      "terminalsOut": "13-14 / 23-24 / 33-34 / 43-44"
+      "terminalsOut": "13-14 / 23-24 / 33-34 / 43-44",
+      "route": ""
     },
     "ex-sov": {
       "id": "ex-sov",
@@ -180,7 +183,8 @@
       "notes": "",
       "signal": "24 V DC",
       "terminals": "1 / 2",
-      "terminalsOut": ""
+      "terminalsOut": "",
+      "route": ""
     },
     "norbro-40r-sr": {
       "id": "norbro-40r-sr",
@@ -199,10 +203,11 @@
       "sff": "",
       "ptc": 100,
       "source": "exida certificate FLO 1303024 C007 Rev 4.0 (27 Aug 2025); assessment report FLO 13/03-0024 R007 V3R3; safety manual FLOSILNOR334040R Rev 2",
-      "notes": "Actuator only – add the valve, solenoid and any other final element parts separately. Type A, Route 2H device: use IEC 61511 Table 6 (HFT) for architectural constraints; Route 1H would limit it on SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.",
+      "notes": "Actuator only – add the valve, solenoid and any other final element parts separately. Certificate: Type A, Route 2H device – architectural constraints by HFT (IEC 61508-2 Route 2H / IEC 61511 Table 6), not SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.",
       "signal": "Pneumatic",
       "terminals": "",
-      "terminalsOut": ""
+      "terminalsOut": "",
+      "route": "2H"
     },
     "ex-bv": {
       "id": "ex-bv",
@@ -224,7 +229,8 @@
       "notes": "",
       "signal": "Mechanical",
       "terminals": "",
-      "terminalsOut": ""
+      "terminalsOut": "",
+      "route": ""
     }
   },
   "loop": {
@@ -235,11 +241,11 @@
     "sisTag": "SIS-01",
     "rows": {}
   },
-  "savedAt": "2026-12-12T17:50:43.764Z",
+  "savedAt": "2026-12-14T21:19:46.143Z",
   "resultsSummary": {
     "mode": "low",
-    "total": 0.01785833907999999,
-    "rrf": 55.99624889640076,
+    "total": 0.01783566707999999,
+    "rrf": 56.06742913032668,
     "achievedSil": 1,
     "probSil": 1,
     "archSil": 2,

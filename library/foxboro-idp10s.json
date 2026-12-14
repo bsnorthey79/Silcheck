@@ -1,7 +1,7 @@
 {
   "format": "silcheck-library",
   "version": 1,
-  "exportedAt": "2026-12-12T16:17:35.480Z",
+  "exportedAt": "2026-12-14T21:19:46.136Z",
   "equipment": [
     {
       "id": "foxboro-idp10s-hart",
@@ -10,17 +10,21 @@
       "category": "sensor",
       "manufacturer": "Schneider Electric (Foxboro)",
       "model": "IDP10S, HART electronics",
-      "lambdaDU": 62,
-      "lambdaDD": 996,
-      "lambdaSU": 1340,
+      "lambdaDU": 58,
+      "lambdaDD": 356,
+      "lambdaSU": 698,
       "lambdaSD": 0,
       "elementType": "B",
       "systematicCapability": 3,
       "archSilCert": "",
       "sff": "",
       "ptc": 100,
-      "source": "Schneider product specification PSS 2A-1S10 A (revision with SFF 97.42%): λ 2400, λS 1340, λDD 996, λDU 62 FIT; TÜV SIL 2 (HFT 0), SIL 3 (1oo2), SC 3",
-      "notes": "λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Spec sheet quotes PFDavg 2.7E-4 for 1-year test, proof test interval up to 5 years for SIL 2. HART version only. An earlier PSS 2A-1S10 A (Jan 2020) gave λ 1113, λS 698, λDD 356, λDU 58 FIT (SFF 94.76%) – check which applies to your units. Proof test coverage not on spec sheet – set from the safety manual."
+      "source": "Schneider product specification PSS 2A-1S10 A (16 Jan 2020): λ 1113, λS 698, λDD 356, λDU 58 FIT, SFF 94.76%, PFDavg 2.6E-4 (1 year); TÜV SIL 2 at HFT 0, SIL 3 in 1oo2",
+      "notes": "HART (-T) version only. λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Proof test interval up to 5 years for SIL 2. Route not named on the spec sheet – SIL claim is SFF/type based, so Route 1H used. Systematic capability not stated on the spec sheet (SC 3 implied by the SIL 3 1oo2 claim) – confirm on the TÜV certificate. Proof test coverage not on spec sheet – set from the safety manual.",
+      "signal": "4-20 mA",
+      "terminals": "+ / −",
+      "terminalsOut": "",
+      "route": "1H"
     }
   ]
 }

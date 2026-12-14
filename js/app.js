@@ -180,6 +180,7 @@
             <td class="num">${snap ? esc(snap.lambdaDU) : ''}</td>
             <td class="num">${snap ? esc(snap.lambdaDD) : ''}</td>
             <td class="num">${snap ? pct(C.equipmentSff(snap)) : ''}</td>
+            <td>${snap ? (snap.route ? esc(snap.route) : '<span class="muted">–</span>') : ''}</td>
             <td>${snap ? (snap.systematicCapability ? 'SC ' + snap.systematicCapability : '–') : ''}</td>
             <td class="num">${snap ? esc(snap.ptc) + '%' : ''}</td>
             <td><input type="number" min="1" step="1" class="qty" data-sub="${si}" data-el="${ei}" data-field="qty" value="${esc(el.qty)}"></td>
@@ -209,8 +210,8 @@
         <div class="channel-label">Equipment in each channel (in series)</div>
         <div class="table-wrap">
           <table class="el-table">
-            <thead><tr><th>Tag</th><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th class="el-share-h">Contribution</th><th></th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="10" class="empty">No equipment yet.</td></tr>'}</tbody>
+            <thead><tr><th>Tag</th><th>Equipment</th><th class="num">λDU</th><th class="num">λDD</th><th class="num">SFF</th><th>Route</th><th>SC</th><th class="num">PTC</th><th>Qty</th><th class="el-share-h">Contribution</th><th></th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="11" class="empty">No equipment yet.</td></tr>'}</tbody>
           </table>
         </div>
         <button data-action="add-el" data-sub="${si}">+ Add equipment</button>
@@ -246,7 +247,7 @@
         </div>
         <table class="sil-table">
           ${silRow(`From ${label}`, r.probSil)}
-          ${silRow('Architectural constraints', r.archSil, r.archMethod === 'route1h' ? 'IEC 61508-2 Route 1H' : 'IEC 61511-1 Table 6')}
+          ${silRow('Architectural constraints', r.archSil, archLabel(r.archMethod))}
           ${silRow('Systematic capability', r.scSil)}
         </table>
         <h3>Contribution by subsystem</h3>
@@ -385,7 +386,7 @@
           <td class="num">${esc(e.lambdaDU)}</td><td class="num">${esc(e.lambdaDD)}</td>
           <td class="num">${esc(e.lambdaSU)}</td><td class="num">${esc(e.lambdaSD)}</td>
           <td class="num">${pct(C.equipmentSff(e))}</td>
-          <td>${esc(e.elementType)}${e.archSilCert ? `<div class="sub">SIL ${e.archSilCert} as unit</div>` : ''}</td>
+          <td>${esc(e.elementType)}${e.route ? ` · ${esc(e.route)}` : ''}${e.archSilCert ? `<div class="sub">SIL ${e.archSilCert} as unit</div>` : ''}</td>
           <td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td>
           <td class="num">${esc(e.ptc)}%</td>
           <td class="actions">
@@ -477,6 +478,10 @@
     }
   }
 
+  function archLabel(m) {
+    return m === 'route1h' ? 'IEC 61508-2 Route 1H for all' : m === '61511' ? 'IEC 61511-1:2016 Table 6 for all' : 'Per element: Route 1H (SFF) or Route 2H (HFT) as certified';
+  }
+
   function fileBase() {
     const s = state.check.sif;
     return ([s.docNo, s.tag].filter(Boolean).join(' ') || 'SIL check').replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
@@ -552,7 +557,7 @@ h3{font-size:10.5pt;margin:10pt 0 4pt}table{border-collapse:collapse;width:100%}
         const er = res.elements.find((x) => x.rowId === el.id);
         return `<tr><td>${esc(el.tag || e.tag)}${el.tag ? `<div class="sub">${esc(e.tag)}</div>` : ''}</td><td>${esc(e.name)}<div class="sub">${esc([e.manufacturer, e.model].filter(Boolean).join(' '))}${e.source ? ' · ' + esc(e.source) : ''}</div></td>
           <td class="num">${el.qty}</td><td class="num">${e.lambdaDU}</td><td class="num">${e.lambdaDD}</td><td class="num">${e.lambdaSU}</td><td class="num">${e.lambdaSD}</td>
-          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td><td class="num">${er ? pct(er.share) : '–'}</td></tr>`;
+          <td class="num">${pct(C.equipmentSff(e))}</td><td>${e.elementType}${e.route ? ' · Route ' + e.route : ''}${e.archSilCert ? ' (SIL ' + e.archSilCert + ' unit)' : ''}</td><td>${e.systematicCapability ? 'SC ' + e.systematicCapability : '–'}</td><td class="num">${e.ptc}%</td><td class="num">${er ? pct(er.share) : '–'}</td></tr>`;
       }).join('');
       return `
         <h3>${esc(ss.name)} – ${ss.architecture}</h3>
@@ -569,7 +574,7 @@ h3{font-size:10.5pt;margin:10pt 0 4pt}table{border-collapse:collapse;width:100%}
         ${field('SIF tag', s.tag)}${field('Description', s.description)}${field('Hazard / scenario', s.hazard)}
         ${field('Prepared by', s.preparedBy)}${field('Checked by', s.checkedBy)}
         ${field('Demand mode', low ? 'Low demand' : 'High demand / continuous')}
-        ${field('Architectural constraints', r.archMethod === 'route1h' ? 'IEC 61508-2 Route 1H' : 'IEC 61511-1:2016 Table 6')}
+        ${field('Architectural constraints', archLabel(r.archMethod))}
         ${field('Target SIL', 'SIL ' + r.targetSil)}${low ? field('Required RRF', s.requiredRrf) : ''}
       </table>
       <h2>Result</h2>

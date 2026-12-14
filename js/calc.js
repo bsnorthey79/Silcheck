@@ -277,10 +277,14 @@
     const elementResults = elements.map((el) => {
       const eq = el.equipment;
       const sff = equipmentSff(eq);
-      let limit =
-        archMethod === 'route1h'
-          ? archSilRoute1H(hft, sff, eq.elementType)
-          : archSil61511(hft, mode);
+      // Route per element ('element' method): Route 1H uses the SFF / type
+      // tables of IEC 61508-2; Route 2H (and elements with no route stated)
+      // use the HFT requirements, which match IEC 61511-1 Table 6.
+      const route = archMethod === 'route1h' ? '1H' : archMethod === '61511' ? '2H' : eq.route === '1H' ? '1H' : '2H';
+      let limit = route === '1H' ? archSilRoute1H(hft, sff, eq.elementType) : archSil61511(hft, mode);
+      if (archMethod === 'element' && !eq.route) {
+        warnings.push(`${sub.name}: ${eq.tag || eq.name || 'equipment'} has no Route 1H/2H stated – HFT table (Route 2H / IEC 61511 Table 6) used.`);
+      }
       // Devices with internal redundancy (e.g. dual-channel safety relays)
       // whose certificate states the SIL they can be used to as a single unit
       const cert = Math.round(num(eq.archSilCert, 0));
@@ -298,7 +302,7 @@
       const ptcEl = clamp01(num(eq.ptc, 100) / 100);
       const tEl = ptcEl * T1 + (1 - ptcEl) * Math.max(MT, T1);
       const weight = qty * (mode === 'low' ? r.du * (tEl / 2 + MRT) + r.dd * MTTR : r.du);
-      return { rowId: el.rowId, userTag: el.userTag || '', id: eq.id, tag: eq.tag, name: eq.name, qty, sff, archLimit: limit, sc, weight };
+      return { rowId: el.rowId, userTag: el.userTag || '', id: eq.id, tag: eq.tag, name: eq.name, qty, route, sff, archLimit: limit, sc, weight };
     });
     const wTotal = elementResults.reduce((a, e) => a + e.weight, 0);
     for (const e of elementResults) e.subShare = wTotal > 0 ? e.weight / wTotal : 0;
@@ -325,12 +329,12 @@
 
   /**
    * Evaluate a whole SIF (SIL check).
-   * sif: { mode: 'low'|'high', archMethod: '61511'|'route1h',
+   * sif: { mode: 'low'|'high', archMethod: 'element'|'61511'|'route1h',
    *        targetSil, requiredRrf (optional), subsystems: [...] }
    */
   function evaluateSif(sif) {
     const mode = sif.mode === 'high' ? 'high' : 'low';
-    const archMethod = sif.archMethod === 'route1h' ? 'route1h' : '61511';
+    const archMethod = ['route1h', '61511'].includes(sif.archMethod) ? sif.archMethod : 'element';
     const subs = (sif.subsystems || []).map((s) => evaluateSubsystem(s, mode, archMethod));
 
     const total = subs.reduce((a, s) => a + s.value, 0);

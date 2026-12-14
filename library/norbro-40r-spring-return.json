@@ -1,7 +1,7 @@
 {
   "format": "silcheck-library",
   "version": 1,
-  "exportedAt": "2026-12-12T17:30:11.211Z",
+  "exportedAt": "2026-12-14T21:19:46.137Z",
   "equipment": [
     {
       "id": "norbro-40r-sr",
@@ -20,7 +20,11 @@
       "sff": "",
       "ptc": 100,
       "source": "exida certificate FLO 1303024 C007 Rev 4.0 (27 Aug 2025); assessment report FLO 13/03-0024 R007 V3R3; safety manual FLOSILNOR334040R Rev 2",
-      "notes": "Actuator only – add the valve, solenoid and any other final element parts separately. Type A, Route 2H device: use IEC 61511 Table 6 (HFT) for architectural constraints; Route 1H would limit it on SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual."
+      "notes": "Actuator only – add the valve, solenoid and any other final element parts separately. Certificate: Type A, Route 2H device – architectural constraints by HFT (IEC 61508-2 Route 2H / IEC 61511 Table 6), not SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.",
+      "signal": "Pneumatic",
+      "terminals": "",
+      "terminalsOut": "",
+      "route": "2H"
     }
   ]
 }

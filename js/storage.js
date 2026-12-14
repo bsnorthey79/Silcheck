@@ -15,12 +15,12 @@
     'id', 'tag', 'name', 'category', 'manufacturer', 'model',
     'lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD',
     'elementType', 'systematicCapability', 'archSilCert', 'sff', 'ptc', 'source', 'notes',
-    'signal', 'terminals', 'terminalsOut',
+    'signal', 'terminals', 'terminalsOut', 'route',
   ];
   // Fields that affect the calculation - used to detect library changes
   const CALC_FIELDS = [
     'lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD',
-    'elementType', 'systematicCapability', 'archSilCert', 'sff', 'ptc',
+    'elementType', 'systematicCapability', 'archSilCert', 'sff', 'ptc', 'route',
   ];
 
   function uid(prefix) {
@@ -39,6 +39,7 @@
     }
     out.systematicCapability = parseInt(out.systematicCapability, 10) || 0;
     out.archSilCert = parseInt(out.archSilCert, 10) || '';
+    out.route = ['1H', '2H'].includes(String(out.route).toUpperCase()) ? String(out.route).toUpperCase() : '';
     const ptc = parseFloat(out.ptc);
     out.ptc = Number.isFinite(ptc) ? ptc : 100;
     const sff = parseFloat(out.sff);
@@ -68,18 +69,23 @@
   const STA_SOURCE = 'exida certificate MII 1103026 C001 Rev 4.0 (31 Dec 2024); safety manual 225-748-01Q';
   const STA_NOTES = 'Logic solver / trip amplifier, mA or V input. Certificate: SIL 2 at HFT 0, SIL 3 at HFT 1 (Route 1H). Proof test coverage not on certificate – set from the safety manual proof test procedure.';
   const BUILTIN_LIBRARY = [
-    { id: 'moore-sta-hlprg-relay', tag: 'STA-HLPRG-RLY', name: 'Moore Industries STA safety trip alarm, HLPRG, relay output', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U [DIN]', lambdaDU: 90.8, lambdaDD: 571.9, lambdaSU: 648.3, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES, signal: 'Logic', terminals: 'TX / +I', terminalsOut: 'CM1-NO1 / CM2-NO2' },
-    { id: 'moore-sta-hlprg-ao', tag: 'STA-HLPRG-AO', name: 'Moore Industries STA safety trip alarm, HLPRG, analog output (-AO)', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U/-AO [DIN]', lambdaDU: 92.7, lambdaDD: 578.9, lambdaSU: 653.6, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES, signal: 'Logic', terminals: 'TX / +I', terminalsOut: '+Io / −Io' },
+    { id: 'moore-sta-hlprg-relay', tag: 'STA-HLPRG-RLY', name: 'Moore Industries STA safety trip alarm, HLPRG, relay output', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U [DIN]', lambdaDU: 90.8, lambdaDD: 571.9, lambdaSU: 648.3, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES, signal: 'Logic', terminals: 'TX / +I', terminalsOut: 'CM1-NO1 / CM2-NO2', route: '1H' },
+    { id: 'moore-sta-hlprg-ao', tag: 'STA-HLPRG-AO', name: 'Moore Industries STA safety trip alarm, HLPRG, analog output (-AO)', category: 'logic', manufacturer: 'Moore Industries', model: 'STA/HLPRG/3PRG/U/-AO [DIN]', lambdaDU: 92.7, lambdaDD: 578.9, lambdaSU: 653.6, lambdaSD: 65.7, elementType: 'B', systematicCapability: 3, ptc: 100, source: STA_SOURCE, notes: STA_NOTES, signal: 'Logic', terminals: 'TX / +I', terminalsOut: '+Io / −Io', route: '1H' },
     { id: 'pilz-777587', tag: 'PZE-X4.1P', name: 'Pilz PZE X4.1P contact expansion module, 24 V DC, 4 N/O safety contacts', category: 'other', manufacturer: 'Pilz', model: 'PZE X4.1P 24VDC 4n/o (777587)', lambdaDU: 2.31, lambdaDD: 0, lambdaSU: 0, lambdaSD: 0, elementType: 'B', systematicCapability: 3, archSilCert: 3, ptc: 100, signal: 'Relay contact', terminals: 'K1 / K2 / U', terminalsOut: '13-14 / 23-24 / 33-34 / 43-44',
       source: 'Pilz operating manual PZE X4.1P 1003203-EN-09: PL e, Cat. 4, SIL CL 3, PFHd 2.31E-09/h, IEC 61511 SIL 3, PFD 2.03E-06, TM 20 years',
       notes: 'Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit.' },
-    { id: 'foxboro-idp10s-hart', tag: 'IDP10S', name: 'Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (SIL 2)', category: 'sensor', manufacturer: 'Schneider Electric (Foxboro)', model: 'IDP10S, HART electronics', lambdaDU: 62, lambdaDD: 996, lambdaSU: 1340, lambdaSD: 0, elementType: 'B', systematicCapability: 3, ptc: 100, signal: '4-20 mA', terminals: '+ / −',
-      source: 'Schneider product specification PSS 2A-1S10 A (revision with SFF 97.42%): λ 2400, λS 1340, λDD 996, λDU 62 FIT; TÜV SIL 2 (HFT 0), SIL 3 (1oo2), SC 3',
-      notes: 'λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Spec sheet quotes PFDavg 2.7E-4 for 1-year test, proof test interval up to 5 years for SIL 2. HART version only. An earlier PSS 2A-1S10 A (Jan 2020) gave λ 1113, λS 698, λDD 356, λDU 58 FIT (SFF 94.76%) – check which applies to your units. Proof test coverage not on spec sheet – set from the safety manual.' },
-    { id: 'norbro-40r-sr', tag: 'NORBRO-40R-SR', name: 'Flowserve Norbro 40R rack & pinion actuator, spring return, de-energise to trip', category: 'final', manufacturer: 'Flowserve (Norbro)', model: '40R Series spring return, sizes 05–42', lambdaDU: 372, lambdaDD: 0, lambdaSU: 305, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 100, signal: 'Pneumatic',
+    { id: 'foxboro-idp10s-hart', tag: 'IDP10S', name: 'Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (SIL 2)', category: 'sensor', manufacturer: 'Schneider Electric (Foxboro)', model: 'IDP10S, HART electronics', lambdaDU: 58, lambdaDD: 356, lambdaSU: 698, lambdaSD: 0, elementType: 'B', systematicCapability: 3, ptc: 100, signal: '4-20 mA', terminals: '+ / −', route: '1H',
+      source: 'Schneider product specification PSS 2A-1S10 A (16 Jan 2020): λ 1113, λS 698, λDD 356, λDU 58 FIT, SFF 94.76%, PFDavg 2.6E-4 (1 year); TÜV SIL 2 at HFT 0, SIL 3 in 1oo2',
+      notes: 'HART (-T) version only. λS given as a single figure (entered under λSU). λDD assumes the logic solver detects over- and under-range currents. Proof test interval up to 5 years for SIL 2. Route not named on the spec sheet – SIL claim is SFF/type based, so Route 1H used. Systematic capability not stated on the spec sheet (SC 3 implied by the SIL 3 1oo2 claim) – confirm on the TÜV certificate. Proof test coverage not on spec sheet – set from the safety manual.' },
+    { id: 'norbro-40r-sr', tag: 'NORBRO-40R-SR', name: 'Flowserve Norbro 40R rack & pinion actuator, spring return, de-energise to trip', category: 'final', manufacturer: 'Flowserve (Norbro)', model: '40R Series spring return, sizes 05–42', lambdaDU: 372, lambdaDD: 0, lambdaSU: 305, lambdaSD: 0, elementType: 'A', systematicCapability: 3, ptc: 100, signal: 'Pneumatic', route: '2H',
       source: 'exida certificate FLO 1303024 C007 Rev 4.0 (27 Aug 2025); assessment report FLO 13/03-0024 R007 V3R3; safety manual FLOSILNOR334040R Rev 2',
-      notes: 'Actuator only – add the valve, solenoid and any other final element parts separately. Type A, Route 2H device: use IEC 61511 Table 6 (HFT) for architectural constraints; Route 1H would limit it on SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.' },
+      notes: 'Actuator only – add the valve, solenoid and any other final element parts separately. Certificate: Type A, Route 2H device – architectural constraints by HFT (IEC 61508-2 Route 2H / IEC 61511 Table 6), not SFF (45%). Full stroke proof test assumed, no PVST credit. Proof test coverage not on certificate – set from the safety manual.' },
   ].map(normaliseEquipment);
+  // Earlier shipped values that have since been corrected (matched exactly)
+  const BUILTIN_CORRECTIONS = {
+    // IDP10S first shipped with the IDP05S (PSS 2A-1S05 A) figures by mistake
+    'foxboro-idp10s-hart': { lambdaDU: 62, lambdaDD: 996, lambdaSU: 1340 },
+  };
   const BUILTIN_SEEN_KEY = 'silcheck.builtinSeen.v1';
 
   function addBuiltins(list) {
@@ -90,7 +96,15 @@
     for (const e of list) {
       const src = BUILTIN_LIBRARY.find((b) => b.id === e.id) || EXAMPLE_LIBRARY.find((b) => b.id === e.id);
       if (!src) continue;
-      for (const f of ['signal', 'terminals', 'terminalsOut']) {
+      // Corrected manufacturer data: replace only if the record still holds
+      // exactly the values we shipped before (i.e. the user hasn't edited it)
+      const fix = BUILTIN_CORRECTIONS[e.id];
+      if (fix && Object.entries(fix).every(([k, v]) => String(e[k]) === String(v))) {
+        const b = BUILTIN_LIBRARY.find((x) => x.id === e.id);
+        for (const f of ['lambdaDU', 'lambdaDD', 'lambdaSU', 'lambdaSD', 'sff', 'systematicCapability', 'elementType', 'source', 'notes', 'route']) e[f] = b[f];
+        changed = true;
+      }
+      for (const f of ['signal', 'terminals', 'terminalsOut', 'route']) {
         if (!e[f] && src[f]) { e[f] = src[f]; changed = true; }
       }
     }
@@ -222,7 +236,7 @@
       sif: {
         docNo: '', revision: 'A', tag: '', description: '', hazard: '',
         preparedBy: '', checkedBy: '', date: new Date().toISOString().slice(0, 10),
-        mode: 'low', archMethod: '61511', targetSil: 2, requiredRrf: '', notes: '',
+        mode: 'low', archMethod: 'element', targetSil: 2, requiredRrf: '', notes: '',
       },
       subsystems: [
         newSubsystem('Sensors', 'sensor'),

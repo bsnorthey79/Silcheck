@@ -148,3 +148,20 @@ test('element contributions sum to the total and are exact for 1oo1', () => {
   close(f[1].value, 2 * 300e-9 * (C.HOURS_PER_MONTH * 12 / 2 + 8));
   assert.equal(f[1].rowId, 'f2');
 });
+
+test('per-element route: 1H uses SFF tables, 2H / not stated uses HFT table', () => {
+  const sub = (e) => ({ name: 'S', architecture: '1oo1', elements: [{ equipment: e }], proofTestMonths: 12 });
+  // Type A, SFF 45%, Route 2H (e.g. actuator) -> SIL 2 at HFT 0 low demand
+  const act = eq({ lambdaDU: 372, lambdaSU: 305, elementType: 'A', route: '2H' });
+  assert.equal(C.evaluateSubsystem(sub(act), 'low', 'element').archSil, 2);
+  assert.equal(C.evaluateSubsystem(sub({ ...act, route: '1H' }), 'low', 'element').archSil, 1);
+  // Type B, SFF 94.8%, Route 1H -> SIL 2 at HFT 0
+  const tx = eq({ lambdaDU: 58, lambdaDD: 356, lambdaSU: 698, elementType: 'B', route: '1H' });
+  assert.equal(C.evaluateSubsystem(sub(tx), 'low', 'element').archSil, 2);
+  // not stated -> HFT table, with a warning
+  const r = C.evaluateSubsystem(sub({ ...tx, route: '' }), 'high', 'element');
+  assert.equal(r.archSil, 1);
+  assert.ok(r.warnings.some((w) => /no Route/.test(w)));
+  // SIF default method is per element
+  assert.equal(C.evaluateSif({ subsystems: [] }).archMethod, 'element');
+});

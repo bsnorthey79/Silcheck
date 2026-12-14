@@ -1,7 +1,7 @@
 {
   "format": "silcheck-library",
   "version": 1,
-  "exportedAt": "2026-12-12T16:15:30.406Z",
+  "exportedAt": "2026-12-14T21:19:46.138Z",
   "equipment": [
     {
       "id": "pilz-777587",
@@ -20,7 +20,11 @@
       "sff": "",
       "ptc": 100,
       "source": "Pilz operating manual PZE X4.1P 1003203-EN-09: PL e, Cat. 4, SIL CL 3, PFHd 2.31E-09/h, IEC 61511 SIL 3, PFD 2.03E-06, TM 20 years",
-      "notes": "Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit."
+      "notes": "Pilz gives PFHd/PFD, not FMEDA rates. λDU entered as PFHd (2.31 FIT) as a conservative single-element equivalent. Internally dual-channel, so certified SIL 3 capability is used for architectural constraints. Data only valid within the relay service life graphs; for SIL CL 3 the safety contacts must switch at least once a month (SIL CL 2: once a year). Achievable SIL limited by the base unit.",
+      "signal": "Relay contact",
+      "terminals": "K1 / K2 / U",
+      "terminalsOut": "13-14 / 23-24 / 33-34 / 43-44",
+      "route": ""
     }
   ]
 }

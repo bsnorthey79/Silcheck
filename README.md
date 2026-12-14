@@ -38,7 +38,7 @@ The library lives in the browser's local storage. Export it to back it up or sha
 |---|---|
 | PFDavg / PFH | IEC 61508-6:2010 Annex B simplified equations (tCE, tGE, β, βD, MTTR, MRT = MTTR) |
 | Imperfect proof test | Effective interval `T1eff = PTC·T1 + (1−PTC)·MT`, with PTC weighted by λDU across a channel. Exact for 1oo1; an accepted approximation for redundant groups |
-| Architectural constraints | IEC 61511-1:2016 Table 6 (HFT only), or IEC 61508-2 Route 1H Tables 2/3 (HFT + SFF + type A/B). Each element in a channel is checked; the subsystem takes the lowest |
+| Architectural constraints | Per element (default): each equipment item's certified route – Route 1H uses IEC 61508-2 Tables 2/3 (HFT + SFF + type A/B); Route 2H, or no route stated, uses the HFT requirements (same as IEC 61511-1:2016 Table 6). Or force IEC 61511 Table 6 / Route 1H for every item. Each element in a channel is checked; the subsystem takes the lowest |
 | Systematic capability | Lowest SC of any element in the SIF (no credit taken for diverse redundancy) |
 | SIL bands | Low demand: PFDavg 10⁻²–10⁻¹ SIL 1 … 10⁻⁵–10⁻⁴ SIL 4. High demand: PFH 10⁻⁶–10⁻⁵ SIL 1 … 10⁻⁹–10⁻⁸ SIL 4 |
 
@@ -46,7 +46,7 @@ Manufacturer data built into the app (added to your library automatically, once)
 
 - Moore Industries STA safety trip alarm, HLPRG – relay output and analog output (exida certificate MII 1103026 C001 Rev 4.0)
 - Pilz PZE X4.1P contact expansion module, 777587 (operating manual 1003203-EN-09). Pilz publishes PFHd/PFD rather than FMEDA rates, so λDU is entered as the PFHd (conservative) and the certified SIL 3 single-unit capability is used for architectural constraints
-- Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (PSS 2A-1S10 A)
+- Schneider Electric Foxboro IDP10S differential pressure transmitter, HART (PSS 2A-1S10 A, Jan 2020: λDU 58 FIT, SFF 94.76%)
 - Flowserve Norbro 40R actuator, spring return, de-energise to trip (exida certificate FLO 1303024 C007 Rev 4.0)
 
 For devices with internal redundancy (e.g. dual-channel safety relays), set *Certified SIL as single unit* in the equipment editor; this is used instead of the SFF/HFT tables when it gives a higher limit.
